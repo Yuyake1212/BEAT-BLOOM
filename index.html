@@ -4,90 +4,60 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090b18">
-  <title>BEAT BLOOM — Rhythm in color</title>
+  <meta name="description" content="BEAT BLOOM — 音楽と選択で世界が変わる、幻想物語。">
+  <title>BEAT BLOOM — 花と記憶の物語</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div class="intro-screen" id="introScreen">
-    <div class="intro-stars" aria-hidden="true"></div>
-    <div class="intro-horizon" aria-hidden="true"></div>
-    <div class="intro-bloom" aria-hidden="true">
-      <span class="bloom-core"></span>
-      <span class="bloom-petal p1"></span><span class="bloom-petal p2"></span>
-      <span class="bloom-petal p3"></span><span class="bloom-petal p4"></span>
-      <span class="bloom-petal p5"></span><span class="bloom-petal p6"></span>
-      <span class="bloom-ring ring1"></span><span class="bloom-ring ring2"></span>
-    </div>
-    <div class="intro-copy">
-      <div class="intro-overline">A WORLD THAT BLOOMS WITH MUSIC</div>
-      <div class="intro-logo">BEAT <span>BLOOM</span></div>
-      <p>音楽とともに、世界が目覚める。</p>
-    </div>
-    <button class="intro-enter" id="enterWorld"><span>ENTER THE WORLD</span><i>✦</i></button>
-    <button class="intro-skip" id="skipIntro">SKIP INTRO ↗</button>
-    <div class="intro-progress"><span></span></div>
+    <div class="intro-stars" aria-hidden="true"></div><div class="intro-horizon" aria-hidden="true"></div>
+    <div class="intro-bloom" aria-hidden="true"><span class="bloom-core"></span><span class="bloom-petal p1"></span><span class="bloom-petal p2"></span><span class="bloom-petal p3"></span><span class="bloom-petal p4"></span><span class="bloom-petal p5"></span><span class="bloom-petal p6"></span><span class="bloom-ring ring1"></span><span class="bloom-ring ring2"></span></div>
+    <div class="intro-copy"><div class="intro-overline">A STORY THAT BLOOMS WITH MUSIC</div><div class="intro-logo">BEAT <span>BLOOM</span></div><p>その選択が、世界の色を変えていく。</p></div>
+    <button class="intro-enter" id="enterWorld"><span>ENTER THE WORLD</span><i>✦</i></button><button class="intro-skip" id="skipIntro">SKIP INTRO ↗</button><div class="intro-progress"><span></span></div>
   </div>
-  <canvas id="ambient" aria-hidden="true"></canvas>
-  <div class="grain"></div>
-  <header class="topbar">
+  <canvas id="ambient" aria-hidden="true"></canvas><div class="grain"></div>
+  <header class="topbar story-topbar">
     <a class="brand" href="#" aria-label="BEAT BLOOM home"><span class="brand-mark">✳</span><span>BEAT<span class="brand-light">BLOOM</span></span></a>
-    <div class="top-right"><span class="online-dot"></span><span>RHYTHM EXPERIENCE</span><button class="icon-btn" id="soundToggle" aria-label="音量切替">♫</button></div>
+    <div class="top-right"><span class="world-status-dot"></span><span>THE MEMORY GARDEN</span><button class="icon-btn" id="soundToggle" aria-label="音楽の音量切替">♫</button></div>
   </header>
-
-  <main>
-    <section class="screen active" id="homeScreen">
-      <div class="hero">
-        <div class="eyebrow"><span class="eyebrow-line"></span> FEEL THE RHYTHM, GROW THE WORLD</div>
-        <h1>Let the music<br><span class="gradient-text">bloom.</span></h1>
-        <p class="hero-copy">音に触れるたび、世界が色づく。<br>リズムと一緒に、自分だけの景色を咲かせよう。</p>
-        <button class="primary-btn" id="startBtn"><span>PLAY NOW</span><span class="btn-arrow">↗</span></button>
-        <div class="hero-meta"><span>✦ ORIGINAL SOUND</span><span>✦ 4-LANE RHYTHM</span><span>✦ FREE TO PLAY</span></div>
+  <main class="story-main">
+    <section class="story-screen" id="storyScreen">
+      <div class="story-toolbar">
+        <div><div class="chapter-kicker">PROLOGUE <span>・</span> CHAPTER 01</div><div class="chapter-name" id="chapterName">色を失くした庭</div></div>
+        <div class="story-tools"><button class="tool-button" id="journalBtn">✧ 記憶 <span id="memoryCount">0</span></button><button class="tool-button" id="saveBtn">保存</button></div>
       </div>
-      <div class="visual-orbit" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="planet"><div class="planet-core"></div><span class="planet-spark s1">✦</span><span class="planet-spark s2">✧</span><span class="planet-spark s3">✳</span></div>
-        <div class="float-note n1">♪</div><div class="float-note n2">♫</div><div class="float-note n3">✧</div>
-      </div>
-      <div class="home-bottom"><span>01 / DISCOVER YOUR RHYTHM</span><span>SCROLL TO EXPLORE&nbsp; ↓</span></div>
-    </section>
-
-    <section class="screen select-screen" id="selectScreen">
-      <div class="section-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> SELECT YOUR SOUND</div><h2>Choose a <span class="gradient-text">song.</span></h2></div><button class="text-btn" id="backHome">← BACK</button></div>
-      <div class="song-layout">
-        <div class="song-list" id="songList"></div>
-        <aside class="song-detail" id="songDetail">
-          <div class="detail-art" id="detailArt"><div class="art-rings"></div><span class="art-symbol">✳</span><span class="art-label">BEAT BLOOM ORIGINAL</span></div>
-          <div class="detail-info"><div class="eyebrow">NOW SELECTED</div><h3 id="detailTitle">Aurora Drive</h3><p id="detailDesc">夜明けを駆け抜ける、きらめくシンセサウンド。</p><div class="detail-stats"><span><small>DIFFICULTY</small><b id="detailLevel">NORMAL ★★</b></span><span><small>TEMPO</small><b id="detailBpm">120 BPM</b></span><span><small>LENGTH</small><b id="detailLength">~ 1:00</b></span></div><button class="primary-btn full-btn" id="playSong"><span>START GAME</span><span class="btn-arrow">↗</span></button></div>
-        </aside>
-      </div>
-    </section>
-
-    <section class="screen game-screen" id="gameScreen">
-      <div class="game-top"><button class="text-btn" id="quitGame">✕ EXIT</button><div class="playing-title"><span class="playing-pulse"></span><span id="playingSong">AURORA DRIVE</span></div><div class="score-wrap"><small>SCORE</small><b id="score">0000000</b></div></div>
-      <div class="game-stage">
-        <div class="stage-glow"></div><div class="bloom-burst" id="bloomBurst"></div>
-        <div class="lane-wrap" id="laneWrap">
-          <div class="judgement-line"></div>
-          <div class="lane" data-lane="0"><div class="lane-key">D</div></div>
-          <div class="lane" data-lane="1"><div class="lane-key">F</div></div>
-          <div class="lane" data-lane="2"><div class="lane-key">J</div></div>
-          <div class="lane" data-lane="3"><div class="lane-key">K</div></div>
+      <div class="story-progress"><span id="storyProgress"></span></div>
+      <div class="world-stage world-meadow" id="worldStage">
+        <div class="world-sky"></div><div class="world-moon"></div><div class="world-stars"></div>
+        <div class="world-mountains mountain-back"></div><div class="world-mountains mountain-front"></div>
+        <div class="world-tree"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="world-ground"></div><div class="world-glow"></div><div class="world-petals" id="worldPetals"></div>
+        <div class="scene-caption" id="sceneCaption">THE MEMORY GARDEN</div>
+        <div class="story-card">
+          <div class="speaker-line"><span class="speaker-symbol">✧</span><span id="speakerName">語り</span><span class="speaker-rule"></span></div>
+          <div class="story-text" id="storyText" aria-live="polite"></div>
+          <div class="story-choices" id="storyChoices"></div>
+          <button class="continue-button" id="continueBtn">次へ <span>↓</span></button>
         </div>
-        <div class="judgement" id="judgement"></div><div class="combo" id="combo"></div>
-        <div class="countdown" id="countdown">3</div>
       </div>
-      <div class="game-bottom"><span id="progressText">READY</span><div class="progress-track"><div id="progressFill"></div></div><span>HIT THE BEAT</span></div>
-    </section>
-
-    <section class="screen result-screen" id="resultScreen">
-      <div class="result-content"><div class="eyebrow"><span class="eyebrow-line"></span> YOUR RHYTHM, YOUR COLORS</div><div class="result-flower">✳</div><h2>Beautifully<br><span class="gradient-text">bloomed.</span></h2><p id="resultSong">AURORA DRIVE</p><div class="result-grade" id="resultGrade">A</div><div class="result-score" id="resultScore">0000000</div><div class="result-stats"><div><b id="resAccuracy">0.0%</b><small>ACCURACY</small></div><div><b id="resCombo">0</b><small>MAX COMBO</small></div><div><b id="resPerfect">0</b><small>PERFECT</small></div><div><b id="resMiss">0</b><small>MISS</small></div></div><div class="result-actions"><button class="primary-btn" id="retryBtn"><span>PLAY AGAIN</span><span class="btn-arrow">↻</span></button><button class="secondary-btn" id="songsBtn">SONG SELECT</button></div></div>
+      <div class="story-footer"><span id="chapterLocation">記憶の庭 ・ はじまりの場所</span><span>YOUR CHOICES SHAPE THIS WORLD</span></div>
     </section>
   </main>
-  <footer><span>BEAT BLOOM <span class="footer-muted">© 2026</span></span><span>MADE TO MOVE WITH MUSIC.</span></footer>
-  <audio id="titleAudio" preload="auto" src="bloom-theme.mp3"></audio>\n  <audio id="songAudio" preload="auto"></audio>
+  <div class="modal-backdrop" id="journalModal" aria-hidden="true">
+    <section class="journal-panel" role="dialog" aria-modal="true" aria-labelledby="journalTitle">
+      <div class="journal-head"><div><div class="chapter-kicker">YOUR DISCOVERIES</div><h2 id="journalTitle">記憶のしおり</h2></div><button class="modal-close" id="closeJournal" aria-label="閉じる">×</button></div>
+      <p class="journal-intro">旅の中で見つけた記憶は、物語の先に小さな変化をもたらします。</p>
+      <div id="memoryList" class="memory-list"></div>
+      <div class="journal-foot"><span id="journalHint">まだ見つかっていない記憶もあるようだ。</span><button class="secondary-story-button" id="journalContinue">物語に戻る</button></div>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="saveModal" aria-hidden="true">
+    <section class="save-panel" role="dialog" aria-modal="true"><div class="chapter-kicker">SAVE THE JOURNEY</div><h2>旅を保存しました</h2><p>この端末のブラウザに、現在の物語の進行状況を保存しました。</p><button class="secondary-story-button" id="closeSave">戻る</button></section>
+  </div>
+  <audio id="titleAudio" preload="auto" src="bloom-theme.mp3"></audio>
   <script src="js/game.js"></script>
 </body>
 </html>
