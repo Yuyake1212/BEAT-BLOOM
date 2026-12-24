@@ -23,8 +23,7 @@ const scenes = {
  river:{speaker:'語り',caption:'THE BLUE STREAM',location:'記憶の庭 ・ 青い小道',style:'blue',text:'小道の先には、空を映す透明な川が流れていた。水面に耳を近づけると、さっきの音楽がはっきり聞こえる。\n\nルナは目を閉じた。「この曲……知っている気がする。でも、思い出せない」',choices:[{label:'水面に映る星を数えてみる',next:'ruins',memory:'star',effect:{courage:1}},{label:'ルナに、覚えていることを尋ねる',next:'ruins',effect:{trust:2}}]},
  tower:{speaker:'語り',caption:'THE OLD TOWER',location:'記憶の庭 ・ 古い塔の入口',style:'ruins',text:'小鳥が導いた先には、蔦に覆われた古い塔があった。入口には、花と星を組み合わせた不思議な紋章が刻まれている。\n\n紋章に触れると、塔の奥からかすかな光が返ってきた。',choices:[{label:'紋章をよく観察する',next:'ruins',memory:'star',effect:{courage:1}},{label:'ルナと一緒に扉を押してみる',next:'ruins',effect:{trust:1}}]},
  ruins:{speaker:'ルナ',caption:'THE MEMORY ARCHIVE',location:'記憶の庭 ・ 忘れられた塔',style:'ruins',text:'塔の中には、無数の小さな光が浮かんでいた。壁には、花・羽根・星の絵が描かれている。\n\n中央の台座に手をかざすと、ひとつの記憶がよみがえった。誰かが大切な人と、この庭に花を植えている光景だ。\n\n「この記憶の持ち主を探せば、庭を救う手がかりになるかもしれない」',choices:[{label:'記憶の光を受け取る',next:'finale',memory:'star',effect:{trust:1}},{label:'壁の絵をもう少し調べる',next:'finale',effect:{courage:2}}]},
- finale:{speaker:'語り',caption:'THE FIRST MEMORY',location:'記憶の庭 ・ 忘れられた塔',style:'bloom',text:'光が広がり、塔の窓から庭を照らした。ほんの少しだけ、花に色が戻っている。\n\nルナはあなたを見つめた。\n「ありがとう。まだ、思い出さなければならないことがたくさんある。でも……あなたとなら、きっと」\n\n遠くで、新しい旋律が生まれた。旅は、ここから始まる。',ending:true}
-
+ finale:{speaker:'語り',caption:'THE FIRST MEMORY',location:'記憶の庭 ・ 忘れられた塔',style:'bloom',text:'光が広がり、塔の窓から庭を照らした。ほんの少しだけ、花に色が戻っている。\n\nルナはあなたを見つめた。\n「ありがとう。まだ、思い出さなければならないことがたくさんある。でも……あなたとなら、きっと」\n\n遠くで、新しい旋律が生まれた。旅は、ここから始まる。',ending:true},
  c2_arrival:{speaker:'語り',caption:'CHAPTER 02 · THE STAR MIRROR',location:'星降る水鏡 ・ 湖畔',style:'starlake',chapter:2,text:'庭を照らした光の先に、新しい道が現れた。\nルナと歩き続けると、森の向こうに静かな湖が広がっていた。\n\n水面には、空にあるはずのない星まで映っている。',choices:[{label:'湖のほとりにある小さな灯りを調べる',next:'c2_lantern',effect:{courage:1}},{label:'ルナに、この場所を知っているか尋ねる',next:'c2_luna',effect:{trust:1}}]},
  c2_lantern:{speaker:'語り',caption:'A LIGHT ON THE SHORE',location:'星降る水鏡 ・ 灯りのほとり',style:'starlake',chapter:2,text:'草むらに、手のひらほどの小さなランタンが置かれていた。\n火は入っていないのに、近づくと淡い光がともる。\n\nランタンの底には「帰る場所を忘れないで」と刻まれていた。',choices:[{label:'ランタンを持って湖へ向かう',next:'c2_mirror',memory:'lantern',effect:{trust:1}},{label:'刻まれた言葉をルナに見せる',next:'c2_luna',effect:{courage:1}}]},
  c2_luna:{speaker:'ルナ',caption:'A FAMILIAR SILENCE',location:'星降る水鏡 ・ 湖畔',style:'starlake',chapter:2,text:'「初めて来たはずなのに……胸がきゅっとする」\nルナは水面を見つめた。\n\n「ここで誰かと約束をした気がする。でも、その人の顔も声も思い出せないの」',choices:[{label:'焦らなくていい、と伝える',next:'c2_mirror',effect:{trust:2}},{label:'湖に映る景色を一緒に調べる',next:'c2_mirror',effect:{courage:1}}]},
@@ -89,7 +88,8 @@ $('#journalModal').addEventListener('click',e=>{if(e.target===$('#journalModal')
 $('#saveModal').addEventListener('click',e=>{if(e.target===$('#saveModal'))closeModal($('#saveModal'));});
 $('#soundToggle').onclick=()=>{muted=!muted;[titleAudio,chapter2Audio].forEach(a=>{if(a)a.volume=muted?0:.72;});$('#soundToggle').style.opacity=muted?'.4':'1';};
 const chapter2Audio=$('#chapter2Audio');
-let activeTrack=null;\nlet musicStarted=false;
+let activeTrack=null;
+let musicStarted=false;
 function switchMusic(track){const target=track==='chapter2'?'chapter2':'chapter1';if(!musicStarted)return;if(activeTrack===target)return;activeTrack=target;const chosen=target==='chapter2'?chapter2Audio:titleAudio;const other=target==='chapter2'?titleAudio:chapter2Audio;if(other){other.pause();other.currentTime=0;}if(!chosen)return;chosen.loop=true;chosen.volume=muted?0:.72;const p=chosen.play();if(p&&p.catch)p.catch(()=>{if(target==='chapter2'){activeTrack='chapter1';titleAudio.loop=true;titleAudio.volume=muted?0:.72;const fallback=titleAudio.play();if(fallback&&fallback.catch)fallback.catch(()=>{});}});}
 function syncChapterMusic(){switchMusic(state.node.startsWith('c2_')?'chapter2':'chapter1');}
 function startMusic(){musicStarted=true;switchMusic(state.node.startsWith('c2_')?'chapter2':'chapter1');}
