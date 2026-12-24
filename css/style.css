@@ -116,3 +116,18 @@
 .world-stage.wind-awake .world-petals .petal{opacity:.9!important;filter:drop-shadow(0 0 7px #fff8)}
 .world-stage.world-bloom.world-awake .world-ground{background:radial-gradient(ellipse at 55% 5%,#e2a2c9,#a56f9c 42%,#4c3b69 78%)}
 @media(prefers-reduced-motion:reduce){.world-stage.world-awake .world-ground:before,.world-stage.world-awake .world-ground:after,.world-stage.river-awake .world-ground:before{animation:none!important}}
+
+/* UPDATE 03 — CHAPTER 02: STAR MIRROR LAKE */
+.world-stage.scene-starlake .world-sky{background:linear-gradient(180deg,#09152f 0%,#172f59 48%,#536c9c 100%)}
+.world-stage.scene-starlake .world-mountains{filter:saturate(1.3) hue-rotate(12deg);opacity:.9}
+.world-stage.scene-starlake .world-ground{background:radial-gradient(ellipse at 54% 7%,#6c91bd 0%,#345b87 35%,#172b50 78%);box-shadow:0 -20px 65px #79cfff35}
+.world-stage.scene-starlake .world-ground:after{content:"";position:absolute;left:27%;right:10%;top:2%;height:28%;border-radius:50%;background:radial-gradient(ellipse,#b4e8ff55 0%,#7abce755 35%,#7abce700 72%);filter:blur(9px);animation:mirrorPulse 6s ease-in-out infinite}
+.world-stage.scene-starlake .world-moon{background:radial-gradient(circle at 35% 35%,#fff,#c5e7ff 48%,#799dd8);box-shadow:0 0 60px #a9dfffaa,0 0 150px #79baff66}
+.world-stage.scene-starlake .world-stars{opacity:1;filter:drop-shadow(0 0 5px #c7e8ff)}
+.world-stage.scene-starlake .world-glow{background:radial-gradient(ellipse at 54% 72%,#8ddcff38,transparent 55%)}
+.world-stage.scene-shrine .world-sky{background:linear-gradient(180deg,#171438,#3d4779 52%,#8a83b6)}
+.world-stage.scene-shrine .world-ground{background:radial-gradient(ellipse at 55% 5%,#a5b7d9,#596b9e 42%,#242c58 82%)}
+.world-stage.scene-shrine .world-moon{box-shadow:0 0 75px #e2e8ffcc,0 0 180px #a5c8ff88}
+.world-stage.scene-shrine .world-glow{background:radial-gradient(ellipse at 52% 70%,#d3e5ff55,transparent 55%)}
+.chapter-next-note{grid-column:1/-1;margin:2px 0;color:#c4c6df;font-size:11px;text-align:center;letter-spacing:.08em}
+@keyframes mirrorPulse{0%,100%{opacity:.45;transform:scaleX(.94)}50%{opacity:1;transform:scaleX(1.04)}}
