@@ -7,7 +7,11 @@ const memoryData = {
  flower:{title:'色のない花びら',text:'触れた瞬間、誰かの「また会おう」という声が聞こえた。花びらの奥には、あたたかな光が残っている。'},
  feather:{title:'風の案内人',text:'小さな羽根。風に乗って、遠くの誰かのもとへ帰ろうとしているようだ。'},
  song:{title:'遠い日の旋律',text:'聞き覚えのないはずの旋律なのに、なぜか懐かしい。音の先に、忘れられた約束がある。'},
- star:{title:'星図のかけら',text:'星を結ぶと、庭の奥にある古い塔の場所が浮かび上がった。'}
+ star:{title:'星図のかけら',text:'星を結ぶと、庭の奥にある古い塔の場所が浮かび上がった。'},
+ lantern:{title:'帰る場所の灯り',text:'小さなランタンに残っていた、帰る場所を忘れないための記憶。'},
+ echo:{title:'水鏡に響く声',text:'湖の奥から聞こえた、ルナに向けられた懐かしい約束の声。'},
+ constellation:{title:'星の並びの記録',text:'水鏡に浮かんだ星々を結んだ記録。湖上の祠へ続く道を示している。'},
+ promise:{title:'星の下の約束',text:'ルナがかつて誰かと交わした、大切な約束の記憶。'}
 };
 const scenes = {
  wake:{speaker:'語り',caption:'THE MEMORY GARDEN',location:'記憶の庭 ・ はじまりの場所',style:'meadow',text:'目を開けると、そこは見知らぬ庭だった。\n空には大きな月。風に揺れる草花は、どれも色を失っている。\n\n遠くから、誰かが奏でるような音楽が聞こえた。',choices:[{label:'足元に咲く、小さな花に触れてみる',next:'flower',memory:'flower',effect:{courage:1}},{label:'音楽が聞こえる方へ歩き出す',next:'voice',effect:{trust:1}}]},
@@ -85,10 +89,10 @@ $('#journalModal').addEventListener('click',e=>{if(e.target===$('#journalModal')
 $('#saveModal').addEventListener('click',e=>{if(e.target===$('#saveModal'))closeModal($('#saveModal'));});
 $('#soundToggle').onclick=()=>{muted=!muted;[titleAudio,chapter2Audio].forEach(a=>{if(a)a.volume=muted?0:.72;});$('#soundToggle').style.opacity=muted?'.4':'1';};
 const chapter2Audio=$('#chapter2Audio');
-let activeTrack='chapter1';
-function switchMusic(track){const target=track==='chapter2'?'chapter2':'chapter1';if(activeTrack===target)return;activeTrack=target;const chosen=target==='chapter2'?chapter2Audio:titleAudio;const other=target==='chapter2'?titleAudio:chapter2Audio;if(other){other.pause();other.currentTime=0;}if(!chosen)return;chosen.loop=true;chosen.volume=muted?0:.72;const p=chosen.play();if(p&&p.catch)p.catch(()=>{if(target==='chapter2'){activeTrack='chapter1';titleAudio.loop=true;titleAudio.volume=muted?0:.72;const fallback=titleAudio.play();if(fallback&&fallback.catch)fallback.catch(()=>{});}});}
+let activeTrack=null;\nlet musicStarted=false;
+function switchMusic(track){const target=track==='chapter2'?'chapter2':'chapter1';if(!musicStarted)return;if(activeTrack===target)return;activeTrack=target;const chosen=target==='chapter2'?chapter2Audio:titleAudio;const other=target==='chapter2'?titleAudio:chapter2Audio;if(other){other.pause();other.currentTime=0;}if(!chosen)return;chosen.loop=true;chosen.volume=muted?0:.72;const p=chosen.play();if(p&&p.catch)p.catch(()=>{if(target==='chapter2'){activeTrack='chapter1';titleAudio.loop=true;titleAudio.volume=muted?0:.72;const fallback=titleAudio.play();if(fallback&&fallback.catch)fallback.catch(()=>{});}});}
 function syncChapterMusic(){switchMusic(state.node.startsWith('c2_')?'chapter2':'chapter1');}
-function startMusic(){switchMusic('chapter1');}
+function startMusic(){musicStarted=true;switchMusic(state.node.startsWith('c2_')?'chapter2':'chapter1');}
 function leaveIntro(skip){const intro=$('#introScreen');if(!intro)return;startMusic();if(skip){intro.classList.add('leaving');setTimeout(()=>intro.remove(),1250);return;}intro.classList.add('playing');setTimeout(()=>{if(!intro.isConnected)return;intro.classList.add('leaving');setTimeout(()=>intro.remove(),1300);},7600);}
 // Use delegated click handling so the opening controls remain responsive
 // even if another script or a browser cache changes direct element binding.
