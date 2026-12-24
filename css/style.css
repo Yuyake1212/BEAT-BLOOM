@@ -96,3 +96,23 @@
 .world-stage.scene-blue .world-petals .petal{background:linear-gradient(145deg,#d9fbff,#80cde6)}
 @media(max-width:700px){.story-main{padding:17px 3% 30px}.story-toolbar{padding:0 4px}.chapter-name{font-size:16px}.tool-button{padding:8px 11px}.world-stage{min-height:610px;height:calc(100svh - 190px)}.world-moon{right:12%;top:9%}.world-tree{left:5%;transform:scale(.78);transform-origin:bottom left}.story-card{width:calc(100% - 20px);bottom:10px;padding:17px 16px 13px;min-height:220px}.story-text{font-size:13px;line-height:1.9;min-height:70px;margin:10px 0}.story-choices{grid-template-columns:1fr;gap:7px}.choice-button{min-height:42px;padding:8px 11px;font-size:11px}.scene-caption{top:17px;left:17px;font-size:7px}.story-footer{padding:0 5px;font-size:7px}.story-footer span:last-child{display:none}.journal-panel,.save-panel{padding:21px}.journal-foot{align-items:flex-start;flex-direction:column}.journal-foot button{width:100%}}
 @media(prefers-reduced-motion:reduce){.world-stage *,.world-stars,.world-tree,.world-moon{animation:none!important;transition:none!important}}
+
+
+/* UPDATE 02 — THE WORLD REMEMBERS */
+.world-stage .world-ground{transition:background 1.8s ease,filter 1.8s ease}
+.world-stage.world-awake .world-ground{background:radial-gradient(ellipse at 28% 8%,#b77fa6 0%,#72577e 34%,#393453 78%);filter:saturate(1.28)}
+.world-stage.world-awake .world-tree i{background:linear-gradient(140deg,#e9c6db,#b783c5 55%,#8f82bd);filter:drop-shadow(0 0 18px #f2b9e477)}
+.world-stage.world-awake .world-glow{background:radial-gradient(ellipse at 25% 78%,#ffb6df45,transparent 35%),radial-gradient(ellipse at 72% 75%,#c6a8ff35,transparent 40%)}
+.world-stage.world-awake .world-ground:before,.world-stage.world-awake .world-ground:after{content:"";position:absolute;bottom:24%;width:clamp(45px,8vw,95px);height:clamp(45px,8vw,95px);border-radius:50%;background:radial-gradient(ellipse at 50% 68%,#ffdbf2 0 8%,#e9a9d5 9% 16%,transparent 17%),radial-gradient(ellipse at 28% 54%,#c9b7ff 0 8%,transparent 9%),radial-gradient(ellipse at 72% 54%,#ffd1e9 0 8%,transparent 9%);filter:drop-shadow(0 0 12px #f8b9e899);animation:worldFlowerSway 5s ease-in-out infinite}
+.world-stage.world-awake .world-ground:before{left:29%}
+.world-stage.world-awake .world-ground:after{right:18%;bottom:34%;animation-delay:-2.5s}
+@keyframes worldFlowerSway{50%{transform:translateY(-5px) rotate(5deg)}}
+.world-stage.river-awake .world-ground{background:radial-gradient(ellipse at 55% 5%,#70b6c5 0%,#477f91 28%,#304b70 72%);box-shadow:0 -18px 65px #8deeff55}
+.world-stage.river-awake .world-glow{background:radial-gradient(ellipse at 57% 73%,#7deaff4a,transparent 52%)}
+.world-stage.river-awake .world-ground:before{content:"";position:absolute;left:38%;right:14%;top:8%;height:3px;border-radius:50%;background:linear-gradient(90deg,transparent,#b8f7ff,#ffffffaa,#7deaff,transparent);filter:blur(2px);box-shadow:0 0 18px #8deeff;animation:riverShimmer 4s ease-in-out infinite}
+@keyframes riverShimmer{0%,100%{transform:translateX(-8%) scaleX(.8);opacity:.35}50%{transform:translateX(8%) scaleX(1.1);opacity:1}}
+.world-stage.sky-awake .world-stars{opacity:.95;background-image:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 42% 23%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 78% 13%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 66% 37%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 91% 43%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 31% 48%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 57% 11%,#fff 50%,transparent 100%);filter:drop-shadow(0 0 5px #fff)}
+.world-stage.sky-awake .world-moon{box-shadow:0 0 55px #f6e9ffbb,0 0 150px #d9c8ff80}
+.world-stage.wind-awake .world-petals .petal{opacity:.9!important;filter:drop-shadow(0 0 7px #fff8)}
+.world-stage.world-bloom.world-awake .world-ground{background:radial-gradient(ellipse at 55% 5%,#e2a2c9,#a56f9c 42%,#4c3b69 78%)}
+@media(prefers-reduced-motion:reduce){.world-stage.world-awake .world-ground:before,.world-stage.world-awake .world-ground:after,.world-stage.river-awake .world-ground:before{animation:none!important}}
