@@ -20,9 +20,9 @@
 .intro-logo{margin-top:14px;font-family:'Space Grotesk',sans-serif;font-size:clamp(35px,6vw,62px);font-weight:600;letter-spacing:.18em;color:#fff;text-shadow:0 0 35px #c5aaff88}
 .intro-logo span{font-weight:400;color:#d9d2ff}
 .intro-copy p{margin:10px 0 0;color:#c4c2df;font-size:12px;letter-spacing:.2em}
-.intro-enter{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:28px;padding:14px 22px;border:1px solid #e3d9ff70;border-radius:40px;background:#ffffff0a;color:#fff;font-size:9px;letter-spacing:.24em;backdrop-filter:blur(12px);box-shadow:0 0 35px #a88cff22;transition:background .3s,border-color .3s,opacity .5s}
+.intro-enter{position:absolute;z-index:5;pointer-events:auto;bottom:9%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:28px;padding:14px 22px;border:1px solid #e3d9ff70;border-radius:40px;background:#ffffff0a;color:#fff;font-size:9px;letter-spacing:.24em;backdrop-filter:blur(12px);box-shadow:0 0 35px #a88cff22;transition:background .3s,border-color .3s,opacity .5s}
 .intro-enter:hover{background:#ffffff19;border-color:#fff}.intro-enter i{font-style:normal;color:#ffd2f1;font-size:15px}
-.intro-skip{position:absolute;right:5%;bottom:5%;border:0;background:none;color:#9295b7;font-size:8px;letter-spacing:.18em;opacity:.7}
+.intro-skip{position:absolute;z-index:5;pointer-events:auto;right:5%;bottom:5%;border:0;background:none;color:#9295b7;font-size:8px;letter-spacing:.18em;opacity:.7}
 .intro-progress{position:absolute;left:0;right:0;bottom:0;height:2px;background:#ffffff12;opacity:0}
 .intro-progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#ff9bd9,#b6a0ff,#77e7e7)}
 .intro-screen.playing .intro-bloom{animation:bloomAwaken 7.4s cubic-bezier(.18,.72,.18,1) forwards}
