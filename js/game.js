@@ -20,15 +20,27 @@ const scenes = {
  tower:{speaker:'語り',caption:'THE OLD TOWER',location:'記憶の庭 ・ 古い塔の入口',style:'ruins',text:'小鳥が導いた先には、蔦に覆われた古い塔があった。入口には、花と星を組み合わせた不思議な紋章が刻まれている。\n\n紋章に触れると、塔の奥からかすかな光が返ってきた。',choices:[{label:'紋章をよく観察する',next:'ruins',memory:'star',effect:{courage:1}},{label:'ルナと一緒に扉を押してみる',next:'ruins',effect:{trust:1}}]},
  ruins:{speaker:'ルナ',caption:'THE MEMORY ARCHIVE',location:'記憶の庭 ・ 忘れられた塔',style:'ruins',text:'塔の中には、無数の小さな光が浮かんでいた。壁には、花・羽根・星の絵が描かれている。\n\n中央の台座に手をかざすと、ひとつの記憶がよみがえった。誰かが大切な人と、この庭に花を植えている光景だ。\n\n「この記憶の持ち主を探せば、庭を救う手がかりになるかもしれない」',choices:[{label:'記憶の光を受け取る',next:'finale',memory:'star',effect:{trust:1}},{label:'壁の絵をもう少し調べる',next:'finale',effect:{courage:2}}]},
  finale:{speaker:'語り',caption:'THE FIRST MEMORY',location:'記憶の庭 ・ 忘れられた塔',style:'bloom',text:'光が広がり、塔の窓から庭を照らした。ほんの少しだけ、花に色が戻っている。\n\nルナはあなたを見つめた。\n「ありがとう。まだ、思い出さなければならないことがたくさんある。でも……あなたとなら、きっと」\n\n遠くで、新しい旋律が生まれた。旅は、ここから始まる。',ending:true}
+
+ c2_arrival:{speaker:'語り',caption:'CHAPTER 02 · THE STAR MIRROR',location:'星降る水鏡 ・ 湖畔',style:'starlake',chapter:2,text:'庭を照らした光の先に、新しい道が現れた。\nルナと歩き続けると、森の向こうに静かな湖が広がっていた。\n\n水面には、空にあるはずのない星まで映っている。',choices:[{label:'湖のほとりにある小さな灯りを調べる',next:'c2_lantern',effect:{courage:1}},{label:'ルナに、この場所を知っているか尋ねる',next:'c2_luna',effect:{trust:1}}]},
+ c2_lantern:{speaker:'語り',caption:'A LIGHT ON THE SHORE',location:'星降る水鏡 ・ 灯りのほとり',style:'starlake',chapter:2,text:'草むらに、手のひらほどの小さなランタンが置かれていた。\n火は入っていないのに、近づくと淡い光がともる。\n\nランタンの底には「帰る場所を忘れないで」と刻まれていた。',choices:[{label:'ランタンを持って湖へ向かう',next:'c2_mirror',memory:'lantern',effect:{trust:1}},{label:'刻まれた言葉をルナに見せる',next:'c2_luna',effect:{courage:1}}]},
+ c2_luna:{speaker:'ルナ',caption:'A FAMILIAR SILENCE',location:'星降る水鏡 ・ 湖畔',style:'starlake',chapter:2,text:'「初めて来たはずなのに……胸がきゅっとする」\nルナは水面を見つめた。\n\n「ここで誰かと約束をした気がする。でも、その人の顔も声も思い出せないの」',choices:[{label:'焦らなくていい、と伝える',next:'c2_mirror',effect:{trust:2}},{label:'湖に映る景色を一緒に調べる',next:'c2_mirror',effect:{courage:1}}]},
+ c2_mirror:{speaker:'語り',caption:'THE MIRROR OF STARS',location:'星降る水鏡 ・ 水鏡の岸',style:'starlake',chapter:2,text:'湖面に映る星々が、ひとつずつ線で結ばれていく。\nそこに浮かんだのは、見覚えのある花の紋章。第1章で見つけた記憶と同じ形だ。\n\n水面の奥から、かすかな歌声が聞こえた。',choices:[{label:'歌声に耳を澄ませる',next:'c2_echo',memory:'echo',effect:{courage:1}},{label:'星の並びをノートに写す',next:'c2_bridge',memory:'constellation',effect:{trust:1}}]},
+ c2_echo:{speaker:'？？？',caption:'AN ECHO FROM THE PAST',location:'星降る水鏡 ・ 水鏡の岸',style:'starlake',chapter:2,text:'「ルナ、約束だよ。いつか、またこの場所で」\n\n幼い声が聞こえた。ルナは驚いたように顔を上げる。\n「今の声……私を呼んでいた？」\n声はもう一度だけ響き、湖の中央を指し示した。',choices:[{label:'湖に浮かぶ光の道を進む',next:'c2_bridge',effect:{trust:1}},{label:'聞こえた言葉をルナと確かめる',next:'c2_memory',effect:{courage:1}}]},
+ c2_bridge:{speaker:'語り',caption:'THE GLASS PATH',location:'星降る水鏡 ・ 星の架け橋',style:'starlake',chapter:2,text:'星の光が集まり、水面の上に細い道をつくった。\n道の先には、湖に浮かぶ小さな祠が見える。\n\n足元の光は、あなたが見つけた記憶に反応して色を変えている。',choices:[{label:'光の強い道を選んで進む',next:'c2_shrine',effect:{courage:2}},{label:'ルナと歩幅を合わせて進む',next:'c2_shrine',effect:{trust:2}}]},
+ c2_shrine:{speaker:'語り',caption:'THE QUIET SHRINE',location:'星降る水鏡 ・ 湖上の祠',style:'shrine',chapter:2,text:'祠の中央には、二つのくぼみがある。片方には花の形、もう片方には星の形が刻まれていた。\n\n花の記憶と星の記憶が、静かに呼び合っている。',choices:[{label:'花の記憶をそっと重ねる',next:'c2_memory',memory:'promise',effect:{trust:1}},{label:'星の記憶をそっと重ねる',next:'c2_memory',memory:'promise',effect:{courage:1}}]},
+ c2_memory:{speaker:'ルナ',caption:'THE LOST PROMISE',location:'星降る水鏡 ・ 湖上の祠',style:'shrine',chapter:2,text:'祠が開き、光の中にひとつの場面が浮かんだ。\n\n幼いルナが、誰かと一緒に湖畔へランタンを置いている。「ここを忘れても、星を見ればきっと思い出せるよ」\n\nルナの目に、懐かしさが戻っていく。',choices:[{label:'記憶の続きを見届ける',next:'c2_finale',effect:{trust:1}},{label:'ルナの手を取り、そばにいる',next:'c2_finale',effect:{trust:2}}]},
+ c2_finale:{speaker:'語り',caption:'CHAPTER 02 · A PROMISE REMEMBERED',location:'星降る水鏡 ・ 湖上の祠',style:'shrine',chapter:2,ending:true,text:'湖の星々が一斉に輝き、夜空と水面がひとつにつながった。\n\n「思い出した。私はここで、大切な人と約束をしたんだ」\nルナはランタンを胸に抱いた。\n\nけれど、約束を交わした相手の姿だけは、まだ霧の向こうに隠れている。\n\n湖の向こうに、次の旅路を示す光がともった。'}
 };
-const nodeOrder = Object.keys(scenes);
+const chapterOneNodes = ['wake','flower','voice','ask','crossroad','creature','river','tower','ruins','finale'];
+const chapterTwoNodes = ['c2_arrival','c2_lantern','c2_luna','c2_mirror','c2_echo','c2_bridge','c2_shrine','c2_memory','c2_finale'];
+const nodeOrder = [...chapterOneNodes,...chapterTwoNodes];
 function addMemory(id){if(id&&!state.memories.includes(id))state.memories.push(id);updateMemoryCount();}
 function updateMemoryCount(){$('#memoryCount').textContent=state.memories.length;}
 function makePetals(){const root=$('#worldPetals');root.innerHTML='';for(let i=0;i<22;i++){const p=document.createElement('i');p.className='petal';p.style.left=(Math.random()*100)+'%';p.style.setProperty('--fall',(9+Math.random()*9)+'s');p.style.setProperty('--delay',(-Math.random()*17)+'s');p.style.setProperty('--drift',((Math.random()-.5)*230)+'px');p.style.opacity=(.25+Math.random()*.5).toString();root.appendChild(p);}}
-function progress(){const index=nodeOrder.indexOf(state.node);$('#storyProgress').style.width=(Math.max(0,index)/(nodeOrder.length-1)*100)+'%';}
+function progress(){const isTwo=state.node.startsWith('c2_');const list=isTwo?chapterTwoNodes:chapterOneNodes;const index=Math.max(0,list.indexOf(state.node));$('#storyProgress').style.width=(index/(list.length-1)*100)+'%';const kicker=$('#chapterKicker');if(kicker)kicker.innerHTML=isTwo?'STORY <span>・</span> CHAPTER 02':'PROLOGUE <span>・</span> CHAPTER 01';$('#chapterName').textContent=isTwo?'星降る水鏡':'色を失くした庭';}
 function render(){
  const scene=scenes[state.node]||scenes.wake;const stage=$('#worldStage');
- stage.classList.remove('scene-blue','scene-ruins','world-bloom','world-awake','river-awake','sky-awake','wind-awake');
+ stage.classList.remove('scene-blue','scene-ruins','scene-starlake','scene-shrine','world-bloom','world-awake','river-awake','sky-awake','wind-awake');
  if(state.memories.includes('flower'))stage.classList.add('world-awake');
  if(state.memories.includes('song'))stage.classList.add('river-awake');
  if(state.memories.includes('star'))stage.classList.add('sky-awake');
@@ -36,24 +48,33 @@ function render(){
  if(scene.style==='blue')stage.classList.add('scene-blue');
  if(scene.style==='ruins')stage.classList.add('scene-ruins');
  if(scene.style==='bloom')stage.classList.add('world-bloom');
+ if(scene.style==='starlake')stage.classList.add('scene-starlake');
+ if(scene.style==='shrine')stage.classList.add('scene-shrine');
+ syncChapterMusic();
  $('#speakerName').textContent=scene.speaker;$('#sceneCaption').textContent=scene.caption;$('#chapterLocation').textContent=scene.location;
  const worldNotes=[];if(state.memories.includes('flower'))worldNotes.push('花に色が戻った');if(state.memories.includes('song'))worldNotes.push('川が光を取り戻した');if(state.memories.includes('star'))worldNotes.push('星が空に戻った');
  if(worldNotes.length)$('#chapterLocation').textContent+=' ・ '+worldNotes.join(' / ');
  $('#storyText').textContent=scene.text;$('#storyChoices').innerHTML='';
  $('#continueBtn').classList.remove('visible');
  if(scene.ending){
-   $('#storyText').textContent=scene.text+'\n\n【第1章・完】';
-   const summary=state.memories.length>=3?'あなたは多くの記憶を見つけた。庭には、確かな希望が芽生えている。':(state.trust>=3?'ルナとの絆が深まった。彼女の過去に近づく道が開かれそうだ。':'小さな手がかりを胸に、あなたは次の旅へ進む。');
-   $('#storyText').textContent += '\n'+summary;
+   const isTwo=state.node==='c2_finale';
+   $('#storyText').textContent=scene.text+'\n\n【第'+(isTwo?'2':'1')+'章・完】';
+   if(!isTwo){
+     const summary=state.memories.length>=3?'あなたは多くの記憶を見つけた。庭には、確かな希望が芽生えている。':(state.trust>=3?'ルナとの絆が深まった。彼女の過去に近づく道が開かれそうだ。':'小さな手がかりを胸に、あなたは次の旅へ進む。');
+     $('#storyText').textContent += '\n'+summary;
+     const next=document.createElement('button');next.className='choice-button';next.textContent='第2章「星降る水鏡」へ進む';next.onclick=()=>{state.node='c2_arrival';state.choices.push({from:'finale',to:'c2_arrival',label:'第2章へ進む'});render();};next.style.gridColumn='1 / -1';$('#storyChoices').appendChild(next);
+   } else {
+     const locked=document.createElement('p');locked.className='chapter-next-note';locked.textContent='第3章は、次のアップデートで物語に加わります。';$('#storyChoices').appendChild(locked);
+   }
    const b=document.createElement('button');b.className='choice-button';b.textContent='最初から別の選択で旅をする';b.onclick=restart;b.style.gridColumn='1 / -1';$('#storyChoices').appendChild(b);
-   const c=document.createElement('button');c.className='choice-button';c.textContent='この旅の記録を保存する';c.onclick=save;b.after(c);
+   const c=document.createElement('button');c.className='choice-button';c.textContent='この旅の記録を保存する';c.onclick=save;$('#storyChoices').appendChild(c);
  } else {
    (scene.choices||[]).forEach(choice=>{const b=document.createElement('button');b.className='choice-button';b.textContent=choice.label;b.onclick=()=>choose(choice);$('#storyChoices').appendChild(b);});
  }
  progress();updateMemoryCount();
 }
 function choose(choice){if(choice.memory)addMemory(choice.memory);if(choice.effect){state.trust+=choice.effect.trust||0;state.courage+=choice.effect.courage||0;}state.choices.push({from:state.node,to:choice.next,label:choice.label});state.node=choice.next;render();}
-function restart(){state={node:'wake',memories:[],trust:0,courage:0,choices:[],ending:null};render();closeModal($('#journalModal'));}
+function restart(){state={node:'wake',memories:[],trust:0,courage:0,choices:[],ending:null};switchMusic('chapter1');render();closeModal($('#journalModal'));}
 function save(){try{localStorage.setItem('beatBloomStorySave',JSON.stringify(state));$('#saveModal').classList.add('open');$('#saveModal').setAttribute('aria-hidden','false');}catch(e){alert('このブラウザでは保存できませんでした。');}}
 function load(){try{const raw=localStorage.getItem('beatBloomStorySave');if(!raw)return false;const parsed=JSON.parse(raw);if(!parsed||!scenes[parsed.node]||!Array.isArray(parsed.memories))return false;state=parsed;return true;}catch(e){return false;}}
 function openJournal(){const list=$('#memoryList');list.innerHTML='';if(!state.memories.length){const empty=document.createElement('div');empty.className='memory-empty';empty.textContent='まだ記憶は見つかっていない。世界を探索してみよう。';list.appendChild(empty);}else{state.memories.forEach(id=>{const m=memoryData[id];if(!m)return;const item=document.createElement('article');item.className='memory-entry';const title=document.createElement('b');title.textContent='✧ '+m.title;const desc=document.createElement('p');desc.textContent=m.text;item.append(title,desc);list.appendChild(item);});}$('#journalHint').textContent='見つけた記憶：'+state.memories.length+' / '+Object.keys(memoryData).length;$('#journalModal').classList.add('open');$('#journalModal').setAttribute('aria-hidden','false');}
@@ -62,8 +83,12 @@ $('#journalBtn').onclick=openJournal;$('#closeJournal').onclick=()=>closeModal($
 $('#saveBtn').onclick=save;$('#closeSave').onclick=()=>closeModal($('#saveModal'));
 $('#journalModal').addEventListener('click',e=>{if(e.target===$('#journalModal'))closeModal($('#journalModal'));});
 $('#saveModal').addEventListener('click',e=>{if(e.target===$('#saveModal'))closeModal($('#saveModal'));});
-$('#soundToggle').onclick=()=>{muted=!muted;titleAudio.volume=muted?0:.72;$('#soundToggle').style.opacity=muted?'.4':'1';};
-function startMusic(){titleAudio.loop=true;titleAudio.volume=muted?0:.72;const p=titleAudio.play();if(p&&p.catch)p.catch(()=>{});}
+$('#soundToggle').onclick=()=>{muted=!muted;[titleAudio,chapter2Audio].forEach(a=>{if(a)a.volume=muted?0:.72;});$('#soundToggle').style.opacity=muted?'.4':'1';};
+const chapter2Audio=$('#chapter2Audio');
+let activeTrack='chapter1';
+function switchMusic(track){const target=track==='chapter2'?'chapter2':'chapter1';if(activeTrack===target)return;activeTrack=target;const chosen=target==='chapter2'?chapter2Audio:titleAudio;const other=target==='chapter2'?titleAudio:chapter2Audio;if(other){other.pause();other.currentTime=0;}if(!chosen)return;chosen.loop=true;chosen.volume=muted?0:.72;const p=chosen.play();if(p&&p.catch)p.catch(()=>{if(target==='chapter2'){activeTrack='chapter1';titleAudio.loop=true;titleAudio.volume=muted?0:.72;const fallback=titleAudio.play();if(fallback&&fallback.catch)fallback.catch(()=>{});}});}
+function syncChapterMusic(){switchMusic(state.node.startsWith('c2_')?'chapter2':'chapter1');}
+function startMusic(){switchMusic('chapter1');}
 function leaveIntro(skip){const intro=$('#introScreen');if(!intro)return;startMusic();if(skip){intro.classList.add('leaving');setTimeout(()=>intro.remove(),1250);return;}intro.classList.add('playing');setTimeout(()=>{if(!intro.isConnected)return;intro.classList.add('leaving');setTimeout(()=>intro.remove(),1300);},7600);}
 // Use delegated click handling so the opening controls remain responsive
 // even if another script or a browser cache changes direct element binding.
