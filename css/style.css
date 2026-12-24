@@ -42,3 +42,57 @@
 @keyframes starDrift{to{background-position:390px -330px}}
 @media(max-width:600px){.intro-bloom{width:82vw;top:39%}.intro-copy{top:65%}.intro-copy p{font-size:10px}.intro-enter{bottom:12%}.intro-skip{bottom:4%}}
 @media(prefers-reduced-motion:reduce){.intro-screen *,.intro-screen:before{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* BEAT BLOOM story experience */
+.story-topbar{position:relative;z-index:3}.world-status-dot{width:6px;height:6px;border-radius:50%;background:#8debd8;box-shadow:0 0 13px #8debd8}
+.story-main{position:relative;z-index:2;min-height:calc(100svh - 130px);padding:25px 6% 45px}
+.story-screen{max-width:1240px;margin:0 auto;animation:storyEnter .8s ease both}
+@keyframes storyEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.story-toolbar{display:flex;justify-content:space-between;align-items:center;margin:0 auto 14px;max-width:1120px}
+.chapter-kicker{font-size:9px;letter-spacing:.22em;color:#a8a4ca;font-weight:700}.chapter-kicker span{color:#ff9bd9}
+.chapter-name{font-family:'Shippori Mincho',serif;font-size:19px;letter-spacing:.12em;margin-top:5px;color:#f4efff}
+.story-tools{display:flex;gap:9px}.tool-button{border:1px solid #ffffff20;background:#ffffff08;color:#d6d2ed;border-radius:30px;padding:9px 15px;font-size:10px;letter-spacing:.08em;transition:.2s}.tool-button:hover{background:#ffffff15;border-color:#c9b5ff88}.tool-button span{color:#ffb7e2;margin-left:4px}
+.story-progress{height:2px;max-width:1120px;margin:0 auto 13px;background:#ffffff13;overflow:hidden}.story-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9bd9,#b6a0ff,#7de6df);transition:width .8s ease}
+.world-stage{height:min(70svh,700px);min-height:540px;max-width:1120px;margin:auto;position:relative;overflow:hidden;border:1px solid #ffffff1c;border-radius:8px;background:#15172d;isolation:isolate;box-shadow:0 30px 100px #03040d70}
+.world-sky{position:absolute;inset:0;background:linear-gradient(180deg,#18203e 0%,#34345f 43%,#a16e9b 100%);transition:background 1.4s ease}
+.world-moon{position:absolute;width:clamp(65px,10vw,125px);aspect-ratio:1;top:10%;right:17%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#e8dcff 43%,#b5a7e9 72%,#8b81c4);box-shadow:0 0 45px #e5d8ff88,0 0 130px #d9c8ff50;animation:moonFloat 8s ease-in-out infinite}
+@keyframes moonFloat{50%{transform:translateY(-9px)}}
+.world-stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 100%),radial-gradient(2px 2px at 42% 23%,#fff9 50%,transparent 100%),radial-gradient(1px 1px at 78% 13%,#fff 50%,transparent 100%),radial-gradient(1px 1px at 66% 37%,#fff9 50%,transparent 100%),radial-gradient(2px 2px at 91% 43%,#fff8 50%,transparent 100%);background-size:320px 220px;opacity:.55;animation:starSlide 45s linear infinite}
+@keyframes starSlide{to{background-position:320px -220px}}
+.world-mountains{position:absolute;left:-5%;right:-5%;bottom:20%;height:38%;clip-path:polygon(0 76%,12% 43%,21% 66%,36% 12%,48% 63%,60% 29%,74% 70%,87% 23%,100% 68%,100% 100%,0 100%);transition:filter 1s,background 1s}
+.mountain-back{background:linear-gradient(145deg,#55517e,#34365f 68%);opacity:.7;transform:scale(1.08);filter:blur(1px)}
+.mountain-front{bottom:15%;height:33%;background:linear-gradient(160deg,#4d456f,#292b50 75%);clip-path:polygon(0 73%,15% 28%,29% 68%,44% 16%,58% 70%,73% 36%,88% 72%,100% 39%,100% 100%,0 100%);opacity:.9}
+.world-tree{position:absolute;bottom:22%;left:17%;width:130px;height:210px;transform-origin:bottom center;animation:treeSway 8s ease-in-out infinite}
+.world-tree:before{content:"";position:absolute;bottom:0;left:48%;width:15px;height:145px;background:linear-gradient(90deg,#282542,#645078);border-radius:50% 50% 10% 10%;transform:rotate(5deg)}
+.world-tree i{position:absolute;display:block;width:90px;height:90px;border-radius:80% 15% 75% 20%;background:linear-gradient(140deg,#c8a4d9aa,#8278b8aa);filter:drop-shadow(0 0 13px #d4a8ed55);left:5px;top:25px;transform:rotate(-35deg)}
+.world-tree i:nth-child(2){left:40px;top:4px;transform:rotate(35deg) scale(.9)}.world-tree i:nth-child(3){left:-18px;top:65px;transform:rotate(-65deg) scale(.75)}.world-tree i:nth-child(4){left:55px;top:75px;transform:rotate(60deg) scale(.72)}.world-tree i:nth-child(5){left:24px;top:-25px;transform:rotate(5deg) scale(.6)}
+@keyframes treeSway{50%{transform:rotate(1.8deg)}}
+.world-ground{position:absolute;left:-5%;right:-5%;bottom:-15%;height:39%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 55% 5%,#8b648d,#473b65 42%,#252744 78%);box-shadow:0 -15px 50px #d08ecb20}
+.world-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 72%,#ffc4ed20,transparent 52%);pointer-events:none;transition:background 1s}
+.world-petals{position:absolute;inset:0;overflow:hidden;pointer-events:none}.petal{position:absolute;top:-25px;width:9px;height:14px;border-radius:90% 10% 90% 10%;background:linear-gradient(145deg,#ffe5f5,#e8a7db);box-shadow:0 0 12px #ffc6ee88;opacity:0;animation:petalFall var(--fall,12s) linear var(--delay,0s) infinite}
+@keyframes petalFall{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:0}12%{opacity:.85}85%{opacity:.7}100%{transform:translate3d(var(--drift,100px),780px,0) rotate(520deg);opacity:0}}
+.scene-caption{position:absolute;top:23px;left:28px;color:#ffffffa8;font-size:8px;letter-spacing:.28em;text-shadow:0 1px 12px #17132f}
+.story-card{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(820px,calc(100% - 52px));padding:22px 28px 20px;border:1px solid #ffffff32;border-radius:7px;background:linear-gradient(125deg,#11152be8,#17152be8);backdrop-filter:blur(18px);box-shadow:0 15px 55px #08081788;min-height:195px}
+.speaker-line{display:flex;align-items:center;gap:10px;color:#f4c7e9;font-family:'Shippori Mincho',serif;font-size:13px;letter-spacing:.1em}.speaker-symbol{font-size:17px;color:#ffb3e1}.speaker-rule{height:1px;flex:1;background:linear-gradient(90deg,#d5a6e866,transparent)}
+.story-text{font-family:'Shippori Mincho',serif;font-size:15px;line-height:2.05;letter-spacing:.035em;color:#f0eefb;min-height:66px;margin:14px 0 15px;white-space:pre-line}
+.story-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.choice-button{display:flex;align-items:center;gap:11px;text-align:left;min-height:48px;padding:10px 14px;border:1px solid #c5b2e63b;border-radius:4px;background:linear-gradient(110deg,#ffffff0b,#ffffff04);color:#e9e4f8;font-family:'Shippori Mincho',serif;font-size:12px;line-height:1.6;transition:transform .22s,border-color .22s,background .22s}
+.choice-button:before{content:"✧";color:#e9a9d9;font-size:14px}.choice-button:hover{transform:translateY(-2px);border-color:#e5b6e9a8;background:#c49be51a}
+.continue-button{display:none;margin-left:auto;border:0;background:none;color:#e9c6e7;font-size:11px;letter-spacing:.12em;padding:8px 3px}.continue-button.visible{display:block}.continue-button span{margin-left:14px;color:#ffb8e4}
+.story-footer{max-width:1120px;margin:12px auto 0;display:flex;justify-content:space-between;color:#7f83a5;font-size:8px;letter-spacing:.15em}
+.modal-backdrop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:20px;background:#050610b8;backdrop-filter:blur(12px);opacity:0;visibility:hidden;transition:.25s}
+.modal-backdrop.open{opacity:1;visibility:visible}
+.journal-panel,.save-panel{width:min(560px,100%);max-height:80svh;overflow:auto;padding:26px;border:1px solid #ffffff2b;border-radius:8px;background:linear-gradient(145deg,#1b1c39,#101326);box-shadow:0 25px 90px #0009}
+.journal-head{display:flex;justify-content:space-between;align-items:center}.journal-head h2,.save-panel h2{font-family:'Shippori Mincho',serif;font-size:25px;font-weight:500;letter-spacing:.1em;margin:8px 0}
+.modal-close{width:34px;height:34px;border:1px solid #ffffff24;border-radius:50%;background:#ffffff09;color:#fff;font-size:23px}
+.journal-intro,.save-panel p{color:#aeb0cd;font-size:12px;line-height:1.9}.memory-list{display:grid;gap:9px;margin:20px 0}
+.memory-entry{padding:13px 15px;border:1px solid #ffffff1c;border-radius:5px;background:#ffffff08}.memory-entry b{display:block;color:#f0c9e9;font-family:'Shippori Mincho',serif;font-size:13px;font-weight:500;margin-bottom:5px}.memory-entry p{margin:0;color:#b9bad2;font-size:11px;line-height:1.8}
+.memory-empty{padding:25px;text-align:center;color:#9396b6;font-size:12px;border:1px dashed #ffffff25;border-radius:5px}
+.journal-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#8e92b0;font-size:10px}.secondary-story-button{border:1px solid #d7b4e75c;border-radius:4px;padding:10px 17px;background:#d9b4ef12;color:#f2d9ef;font-size:11px;white-space:nowrap}.save-panel{text-align:center;width:min(420px,100%);padding:34px}.save-panel .chapter-kicker{margin-bottom:10px}.save-panel .secondary-story-button{margin-top:15px}
+.world-stage.scene-blue .world-sky{background:linear-gradient(180deg,#101c3a,#274b70 48%,#8b8fc0)}.world-stage.scene-blue .world-ground{background:radial-gradient(ellipse at 55% 5%,#4e8caa,#29486c 48%,#172843)}.world-stage.scene-blue .world-moon{background:radial-gradient(circle at 35% 35%,#f1ffff,#9bdde9 65%,#629dbd);box-shadow:0 0 50px #9defff99,0 0 130px #77d9ff55}
+.world-stage.scene-ruins .world-sky{background:linear-gradient(180deg,#191b36,#514366 55%,#a67b91)}.world-stage.scene-ruins .world-ground{background:radial-gradient(ellipse at 55% 5%,#98718a,#51435f 50%,#25233c)}.world-stage.scene-ruins .world-tree{filter:grayscale(.6);opacity:.6}
+.world-stage.world-bloom .world-sky{background:linear-gradient(180deg,#27204d,#74527f 52%,#d18cae)}.world-stage.world-bloom .world-ground{background:radial-gradient(ellipse at 55% 5%,#c18aae,#765a91 50%,#302b55)}.world-stage.world-bloom .world-tree i{background:linear-gradient(140deg,#ffe2f5,#d98fce);filter:drop-shadow(0 0 20px #ffc9f2)}
+.world-stage.scene-blue .world-petals .petal{background:linear-gradient(145deg,#d9fbff,#80cde6)}
+@media(max-width:700px){.story-main{padding:17px 3% 30px}.story-toolbar{padding:0 4px}.chapter-name{font-size:16px}.tool-button{padding:8px 11px}.world-stage{min-height:610px;height:calc(100svh - 190px)}.world-moon{right:12%;top:9%}.world-tree{left:5%;transform:scale(.78);transform-origin:bottom left}.story-card{width:calc(100% - 20px);bottom:10px;padding:17px 16px 13px;min-height:220px}.story-text{font-size:13px;line-height:1.9;min-height:70px;margin:10px 0}.story-choices{grid-template-columns:1fr;gap:7px}.choice-button{min-height:42px;padding:8px 11px;font-size:11px}.scene-caption{top:17px;left:17px;font-size:7px}.story-footer{padding:0 5px;font-size:7px}.story-footer span:last-child{display:none}.journal-panel,.save-panel{padding:21px}.journal-foot{align-items:flex-start;flex-direction:column}.journal-foot button{width:100%}}
+@media(prefers-reduced-motion:reduce){.world-stage *,.world-stars,.world-tree,.world-moon{animation:none!important;transition:none!important}}
