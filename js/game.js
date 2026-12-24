@@ -28,11 +28,17 @@ function makePetals(){const root=$('#worldPetals');root.innerHTML='';for(let i=0
 function progress(){const index=nodeOrder.indexOf(state.node);$('#storyProgress').style.width=(Math.max(0,index)/(nodeOrder.length-1)*100)+'%';}
 function render(){
  const scene=scenes[state.node]||scenes.wake;const stage=$('#worldStage');
- stage.classList.remove('scene-blue','scene-ruins','world-bloom');
+ stage.classList.remove('scene-blue','scene-ruins','world-bloom','world-awake','river-awake','sky-awake','wind-awake');
+ if(state.memories.includes('flower'))stage.classList.add('world-awake');
+ if(state.memories.includes('song'))stage.classList.add('river-awake');
+ if(state.memories.includes('star'))stage.classList.add('sky-awake');
+ if(state.memories.includes('feather'))stage.classList.add('wind-awake');
  if(scene.style==='blue')stage.classList.add('scene-blue');
  if(scene.style==='ruins')stage.classList.add('scene-ruins');
  if(scene.style==='bloom')stage.classList.add('world-bloom');
  $('#speakerName').textContent=scene.speaker;$('#sceneCaption').textContent=scene.caption;$('#chapterLocation').textContent=scene.location;
+ const worldNotes=[];if(state.memories.includes('flower'))worldNotes.push('花に色が戻った');if(state.memories.includes('song'))worldNotes.push('川が光を取り戻した');if(state.memories.includes('star'))worldNotes.push('星が空に戻った');
+ if(worldNotes.length)$('#chapterLocation').textContent+=' ・ '+worldNotes.join(' / ');
  $('#storyText').textContent=scene.text;$('#storyChoices').innerHTML='';
  $('#continueBtn').classList.remove('visible');
  if(scene.ending){
