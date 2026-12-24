@@ -14,7 +14,7 @@ function renderSongs(){
  $('#songList').innerHTML=songs.map((s,i)=>`<button class="song-card ${i===selected?'selected':''}" data-song="${i}"><span class="song-thumb">${['✧','〰','✳'][i]}</span><span class="song-main"><b>${s.title}</b><small>${s.artist}</small></span><span class="song-bpm">${s.bpm} BPM　›</span></button>`).join('');
  document.querySelectorAll('.song-card').forEach(b=>b.addEventListener('click',()=>selectSong(+b.dataset.song)));
 }
-function selectSong(i){selected=i;const s=songs[i];renderSongs();$('#detailTitle').textContent=s.title;$('#detailDesc').textContent=s.desc;$('#detailLevel').textContent=s.level;$('#detailBpm').textContent=s.bpm+' BPM';$('#detailArt').style.background=`radial-gradient(circle at 50% 50%, ${s.color[0]}, ${s.color[1]} 42%, #25284f 78%)`;}
+function selectSong(i){selected=i;const s=songs[i];renderSongs();$('#detailTitle').textContent=s.title;$('#detailDesc').textContent=s.desc;$('#detailLevel').textContent=s.level;$('#detailBpm').textContent=s.bpm+' BPM';$('#detailLength').textContent='~ '+(s.duration?('0:'+String(s.duration).padStart(2,'0')):'1:00');$('#detailArt').style.background=`radial-gradient(circle at 50% 50%, ${s.color[0]}, ${s.color[1]} 42%, #25284f 78%)`;}
 $('#startBtn').onclick=()=>{show('selectScreen');selectSong(selected)};
 $('#backHome').onclick=()=>show('homeScreen');
 $('#playSong').onclick=()=>startGame();
