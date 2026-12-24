@@ -16,11 +16,13 @@ https://yuyake1212.github.io/BEAT-BLOOM/
 
 ## Current build
 
-- Song selection: Aurora Drive / Deep Blue / Candy Sunset
+- Song selection: Aurora Drive / Deep Blue / Candy Sunset / Bloom Theme
+- Bloom Theme loads the user's original 30-second MP3 from `assets/bloom-theme.mp3`
 - Four-lane rhythm gameplay
 - PERFECT / GREAT / GOOD / MISS judgments
 - Score, combo, accuracy and result screen
 - Original synthesized sound using the Web Audio API
+- Custom MP3 playback for Bloom Theme
 - Responsive layout for desktop and mobile
 
 No Firebase or paid backend is required. Game audio is generated in the browser, so the first version does not need external music files.
