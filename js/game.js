@@ -1,57 +1,69 @@
 (() => {
 const $ = s => document.querySelector(s);
-const screens = ['homeScreen','selectScreen','gameScreen','resultScreen'];
-const songs = [
- {id:'aurora',title:'Aurora Drive',artist:'BEAT BLOOM STUDIO',desc:'夜明けを駆け抜ける、きらめくシンセサウンド。',bpm:120,level:'NORMAL ★★',color:['#f49bd1','#8b83e8'],wave:[392,440,523,659],bass:98},
- {id:'blue',title:'Deep Blue',artist:'BEAT BLOOM STUDIO',desc:'深い海を漂うような、透明感のあるエレクトロ。',bpm:108,level:'EASY ★',color:['#65dce9','#4659b4'],wave:[330,392,494,587],bass:82},
- {id:'sunset',title:'Candy Sunset',artist:'BEAT BLOOM STUDIO',desc:'弾けるビートと甘いメロディ。夕焼け色のダンス。',bpm:140,level:'HARD ★★★',color:['#ffbd70','#e46b9b'],wave:[440,554,659,784],bass:110},
- {id:'bloom',title:'Bloom Theme',artist:'YOUR ORIGINAL MUSIC',desc:'音楽とともに世界が目覚める、幻想的なメインテーマ。',bpm:120,level:'NORMAL ★★',color:['#b7a6ff','#72e6df'],wave:[392,440,523,659],bass:98,duration:30,audio:'bloom-theme.mp3'}
-];
-let selected=3, audioCtx=null, master=null, muted=false, running=false, startAt=0, raf=0, notes=[], score=0, combo=0, maxCombo=0, counts={perfect:0,great:0,good:0,miss:0}, total=0, lastJudgement='';
-const keys=['d','f','j','k'];
-function show(id){screens.forEach(s=>$('#'+s).classList.toggle('active',s===id));}
-function renderSongs(){
- $('#songList').innerHTML=songs.map((s,i)=>`<button class="song-card ${i===selected?'selected':''}" data-song="${i}"><span class="song-thumb">${['✧','〰','✳'][i]}</span><span class="song-main"><b>${s.title}</b><small>${s.artist}</small></span><span class="song-bpm">${s.bpm} BPM　›</span></button>`).join('');
- document.querySelectorAll('.song-card').forEach(b=>b.addEventListener('click',()=>selectSong(+b.dataset.song)));
+const titleAudio = $('#titleAudio');
+let muted = false;
+let state = { node:'wake', memories:[], trust:0, courage:0, choices:[], ending:null };
+const memoryData = {
+ flower:{title:'色のない花びら',text:'触れた瞬間、誰かの「また会おう」という声が聞こえた。花びらの奥には、あたたかな光が残っている。'},
+ feather:{title:'風の案内人',text:'小さな羽根。風に乗って、遠くの誰かのもとへ帰ろうとしているようだ。'},
+ song:{title:'遠い日の旋律',text:'聞き覚えのないはずの旋律なのに、なぜか懐かしい。音の先に、忘れられた約束がある。'},
+ star:{title:'星図のかけら',text:'星を結ぶと、庭の奥にある古い塔の場所が浮かび上がった。'}
+};
+const scenes = {
+ wake:{speaker:'語り',caption:'THE MEMORY GARDEN',location:'記憶の庭 ・ はじまりの場所',style:'meadow',text:'目を開けると、そこは見知らぬ庭だった。\n空には大きな月。風に揺れる草花は、どれも色を失っている。\n\n遠くから、誰かが奏でるような音楽が聞こえた。',choices:[{label:'足元に咲く、小さな花に触れてみる',next:'flower',memory:'flower',effect:{courage:1}},{label:'音楽が聞こえる方へ歩き出す',next:'voice',effect:{trust:1}}]},
+ flower:{speaker:'語り',caption:'A FLOWER WITHOUT COLOR',location:'記憶の庭 ・ 白い花のそば',style:'meadow',text:'花びらに触れると、景色が一瞬だけまぶしく光った。\n知らない誰かの笑い声と、「約束を忘れないで」という言葉。\n\n手のひらには、小さな光が残っていた。',choices:[{label:'光を大切にしまっておく',next:'voice',effect:{courage:1}},{label:'花に「ありがとう」と伝える',next:'voice',effect:{trust:1}}]},
+ voice:{speaker:'？？？',caption:'A VOICE IN THE WIND',location:'記憶の庭 ・ 風の通り道',style:'meadow',text:'「やっと目を覚ましたんだね」\n\n振り返ると、淡い光をまとった旅人が立っていた。名前はルナ。ここが『記憶の庭』であること、そして世界から色が消え始めていることを教えてくれた。\n\n「この庭を元に戻すには、失われた記憶を見つけなければならないの」',choices:[{label:'ルナを信じて、一緒に行く',next:'crossroad',effect:{trust:2}},{label:'まずは、この世界について詳しく聞く',next:'ask',effect:{courage:1}}]},
+ ask:{speaker:'ルナ',caption:'A WORLD OF MEMORIES',location:'記憶の庭 ・ 風の通り道',style:'meadow',text:'「この世界は、誰かが大切にしていた記憶でできているの。忘れられた記憶が増えると、花も空も色を失ってしまう」\n\nルナは少しだけ寂しそうに笑った。\n「私も、どうしてここにいるのか思い出せないんだ」',choices:[{label:'「一緒に思い出そう」と手を差し出す',next:'crossroad',effect:{trust:2}},{label:'庭を元に戻す方法を探そう',next:'crossroad',effect:{courage:1}}]},
+ crossroad:{speaker:'ルナ',caption:'THE PATHS DIVIDE',location:'記憶の庭 ・ 三つの小道',style:'blue',text:'庭の先に、三つの小道が現れた。\nひとつは水音のする青い小道。もうひとつは、風車の回る丘へ続く道。そして最後は、古い塔へ向かう石畳。\n\nそのとき、茂みの奥から小さな鳴き声がした。',choices:[{label:'茂みの中の小さな生き物を助ける',next:'creature',memory:'feather',effect:{trust:1}},{label:'先に青い小道の音の正体を確かめる',next:'river',memory:'song',effect:{courage:1}}]},
+ creature:{speaker:'小さな鳥',caption:'A LITTLE GUIDE',location:'記憶の庭 ・ 木陰',style:'meadow',text:'羽根を傷めた小鳥が、茂みの中で動けなくなっていた。そっと手を添えると、小鳥は淡い光をまとって空へ舞い上がる。\n\n一枚の羽根が、あなたの手元に落ちた。小鳥は塔の方角へ飛び、何度も振り返っている。',choices:[{label:'小鳥のあとを追いかける',next:'tower',effect:{trust:1}},{label:'ルナと一緒に、青い小道へ向かう',next:'river',effect:{courage:1}}]},
+ river:{speaker:'語り',caption:'THE BLUE STREAM',location:'記憶の庭 ・ 青い小道',style:'blue',text:'小道の先には、空を映す透明な川が流れていた。水面に耳を近づけると、さっきの音楽がはっきり聞こえる。\n\nルナは目を閉じた。「この曲……知っている気がする。でも、思い出せない」',choices:[{label:'水面に映る星を数えてみる',next:'ruins',memory:'star',effect:{courage:1}},{label:'ルナに、覚えていることを尋ねる',next:'ruins',effect:{trust:2}}]},
+ tower:{speaker:'語り',caption:'THE OLD TOWER',location:'記憶の庭 ・ 古い塔の入口',style:'ruins',text:'小鳥が導いた先には、蔦に覆われた古い塔があった。入口には、花と星を組み合わせた不思議な紋章が刻まれている。\n\n紋章に触れると、塔の奥からかすかな光が返ってきた。',choices:[{label:'紋章をよく観察する',next:'ruins',memory:'star',effect:{courage:1}},{label:'ルナと一緒に扉を押してみる',next:'ruins',effect:{trust:1}}]},
+ ruins:{speaker:'ルナ',caption:'THE MEMORY ARCHIVE',location:'記憶の庭 ・ 忘れられた塔',style:'ruins',text:'塔の中には、無数の小さな光が浮かんでいた。壁には、花・羽根・星の絵が描かれている。\n\n中央の台座に手をかざすと、ひとつの記憶がよみがえった。誰かが大切な人と、この庭に花を植えている光景だ。\n\n「この記憶の持ち主を探せば、庭を救う手がかりになるかもしれない」',choices:[{label:'記憶の光を受け取る',next:'finale',memory:'star',effect:{trust:1}},{label:'壁の絵をもう少し調べる',next:'finale',effect:{courage:2}}]},
+ finale:{speaker:'語り',caption:'THE FIRST MEMORY',location:'記憶の庭 ・ 忘れられた塔',style:'bloom',text:'光が広がり、塔の窓から庭を照らした。ほんの少しだけ、花に色が戻っている。\n\nルナはあなたを見つめた。\n「ありがとう。まだ、思い出さなければならないことがたくさんある。でも……あなたとなら、きっと」\n\n遠くで、新しい旋律が生まれた。旅は、ここから始まる。',ending:true}
+};
+const nodeOrder = Object.keys(scenes);
+function addMemory(id){if(id&&!state.memories.includes(id))state.memories.push(id);updateMemoryCount();}
+function updateMemoryCount(){$('#memoryCount').textContent=state.memories.length;}
+function makePetals(){const root=$('#worldPetals');root.innerHTML='';for(let i=0;i<22;i++){const p=document.createElement('i');p.className='petal';p.style.left=(Math.random()*100)+'%';p.style.setProperty('--fall',(9+Math.random()*9)+'s');p.style.setProperty('--delay',(-Math.random()*17)+'s');p.style.setProperty('--drift',((Math.random()-.5)*230)+'px');p.style.opacity=(.25+Math.random()*.5).toString();root.appendChild(p);}}
+function progress(){const index=nodeOrder.indexOf(state.node);$('#storyProgress').style.width=(Math.max(0,index)/(nodeOrder.length-1)*100)+'%';}
+function render(){
+ const scene=scenes[state.node]||scenes.wake;const stage=$('#worldStage');
+ stage.classList.remove('scene-blue','scene-ruins','world-bloom');
+ if(scene.style==='blue')stage.classList.add('scene-blue');
+ if(scene.style==='ruins')stage.classList.add('scene-ruins');
+ if(scene.style==='bloom')stage.classList.add('world-bloom');
+ $('#speakerName').textContent=scene.speaker;$('#sceneCaption').textContent=scene.caption;$('#chapterLocation').textContent=scene.location;
+ $('#storyText').textContent=scene.text;$('#storyChoices').innerHTML='';
+ $('#continueBtn').classList.remove('visible');
+ if(scene.ending){
+   $('#storyText').textContent=scene.text+'\n\n【第1章・完】';
+   const summary=state.memories.length>=3?'あなたは多くの記憶を見つけた。庭には、確かな希望が芽生えている。':(state.trust>=3?'ルナとの絆が深まった。彼女の過去に近づく道が開かれそうだ。':'小さな手がかりを胸に、あなたは次の旅へ進む。');
+   $('#storyText').textContent += '\n'+summary;
+   const b=document.createElement('button');b.className='choice-button';b.textContent='最初から別の選択で旅をする';b.onclick=restart;b.style.gridColumn='1 / -1';$('#storyChoices').appendChild(b);
+   const c=document.createElement('button');c.className='choice-button';c.textContent='この旅の記録を保存する';c.onclick=save;b.after(c);
+ } else {
+   (scene.choices||[]).forEach(choice=>{const b=document.createElement('button');b.className='choice-button';b.textContent=choice.label;b.onclick=()=>choose(choice);$('#storyChoices').appendChild(b);});
+ }
+ progress();updateMemoryCount();
 }
-function selectSong(i){selected=i;const s=songs[i];renderSongs();$('#detailTitle').textContent=s.title;$('#detailDesc').textContent=s.desc;$('#detailLevel').textContent=s.level;$('#detailBpm').textContent=s.bpm+' BPM';$('#detailLength').textContent='~ '+(s.duration?('0:'+String(s.duration).padStart(2,'0')):'1:00');$('#detailArt').style.background=`radial-gradient(circle at 50% 50%, ${s.color[0]}, ${s.color[1]} 42%, #25284f 78%)`;}
-$('#startBtn').onclick=()=>{show('selectScreen');selectSong(selected)};
-$('#backHome').onclick=()=>show('homeScreen');
-$('#playSong').onclick=()=>startGame();
-$('#quitGame').onclick=()=>{stopGame();startTitleMusic();show('selectScreen')};
-$('#retryBtn').onclick=()=>startGame();
-$('#songsBtn').onclick=()=>show('selectScreen');
-$('#soundToggle').onclick=()=>{muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:.55,audioCtx.currentTime,.03);const player=$('#songAudio');if(player)player.volume=muted?0:.85;if(titleAudio)titleAudio.volume=muted?0:.72;$('#soundToggle').style.opacity=muted?'.4':'1'};
-function setupAudio(){if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();master=audioCtx.createGain();master.gain.value=muted?0:.55;master.connect(audioCtx.destination)}if(audioCtx.state==='suspended')audioCtx.resume();}
-function tone(freq,time,duration,type='sine',volume=.12){if(!audioCtx||muted)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,time);g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(volume,time+.012);g.gain.exponentialRampToValueAtTime(.0001,time+duration);o.connect(g);g.connect(master);o.start(time);o.stop(time+duration+.03)}
-function playBeat(s,t,index){const beat=60/s.bpm;const step=index%4;const root=s.wave[(Math.floor(index/2)+Math.floor(index/8))%s.wave.length];if(step===0){tone(s.bass,t,.28,'sine',.28);tone(root/2,t,.18,'triangle',.08)}if(step===2)tone(s.bass*1.5,t,.12,'sine',.12);tone(root*(step===0?1:step===2?1.25:2),t,.11,'triangle',step===0?.10:.055);if(index%2===1)tone(1100,t,.035,'square',.018)}
-function makeChart(s){const beat=60/s.bpm;const arr=[];for(let i=0;i<Math.floor((s.duration||60)*s.bpm/30);i++){const lane=(i*7+Math.floor(i/3)+selected)%4;arr.push({time:1.2+i*beat*.5,lane,hit:false})}return arr}
-function startGame(){stopTitleMusic();setupAudio();stopGame();const s=songs[selected];const duration=s.duration||60;notes=makeChart(s);score=0;combo=0;maxCombo=0;counts={perfect:0,great:0,good:0,miss:0};total=notes.length;$('#score').textContent='0000000';$('#playingSong').textContent=s.title.toUpperCase();$('#judgement').textContent='';$('#combo').textContent='';$('#countdown').textContent='3';$('#countdown').style.display='grid';$('#progressFill').style.width='0%';show('gameScreen');running=true;startAt=audioCtx.currentTime+3;let count=3;const timer=setInterval(()=>{if(!running){clearInterval(timer);return}count--;$('#countdown').textContent=count>0?count:'GO!';if(count<=0){clearInterval(timer);setTimeout(()=>$('#countdown').style.display='none',350)}},1000);scheduleAudio(s);loop()}
-let audioTimer=null;
-const titleAudio=$('#titleAudio');
-function startTitleMusic(){if(!titleAudio)return;titleAudio.loop=true;titleAudio.volume=muted?0:.72;const play=titleAudio.play();if(play&&play.catch)play.catch(()=>{});}
-function stopTitleMusic(){if(titleAudio)titleAudio.pause();}
-function leaveIntro(skip=false){
- const intro=$('#introScreen');if(!intro)return;
- startTitleMusic();
- if(skip){intro.classList.add('leaving');setTimeout(()=>intro.remove(),1250);return;}
- intro.classList.add('playing');
- setTimeout(()=>{if(!intro.isConnected)return;intro.classList.add('leaving');setTimeout(()=>intro.remove(),1300)},7600);
-}
-$('#enterWorld').onclick=()=>leaveIntro(false);
-$('#skipIntro').onclick=()=>leaveIntro(true);
-function scheduleAudio(s){if(s.audio){const player=$('#songAudio');player.pause();player.src=s.audio;player.currentTime=0;player.volume=muted?0:0.85;const delay=Math.max(0,(startAt-audioCtx.currentTime)*1000);setTimeout(()=>{if(running){player.play().catch(()=>{$('#judgement').textContent='TAP TO START AUDIO'});}},delay);return;}const beat=60/s.bpm;let index=0;const base=audioCtx.currentTime+4.2;const duration=60;audioTimer=setInterval(()=>{if(!running){clearInterval(audioTimer);return}const now=audioCtx.currentTime;while(base+index*beat*.5<now+0.12){const t=base+index*beat*.5;if(t<base+duration)playBeat(s,t,index);index++;if(index>Math.ceil(duration/(beat*.5))){clearInterval(audioTimer);}}},25)}
-function stopGame(){running=false;cancelAnimationFrame(raf);if(audioTimer)clearInterval(audioTimer);const player=$('#songAudio');if(player){player.pause();player.currentTime=0;}}
-function hit(lane){if(!running||audioCtx.currentTime<startAt)return;const now=audioCtx.currentTime-startAt;let target=null,delta=999;for(const n of notes){if(n.hit||n.lane!==lane)continue;const d=Math.abs(n.time-now);if(d<delta){delta=d;target=n}}if(!target||delta>.22){flashLane(lane);return}target.hit=true;let type,points;if(delta<=.075){type='PERFECT';points=1000;counts.perfect++}else if(delta<=.13){type='GREAT';points=700;counts.great++}else{type='GOOD';points=400;counts.good++}score+=points+Math.min(combo,100)*10;combo++;maxCombo=Math.max(maxCombo,combo);judge(type);flashLane(lane);$('#score').textContent=String(score).padStart(7,'0');$('#combo').textContent=combo>1?combo+' COMBO':'';$('#bloomBurst').classList.remove('active');void $('#bloomBurst').offsetWidth;$('#bloomBurst').classList.add('active')}
-function flashLane(i){const l=document.querySelector(`.lane[data-lane="${i}"]`);l.classList.add('hit');setTimeout(()=>l.classList.remove('hit'),100)}
-function judge(type){const el=$('#judgement');el.textContent=type;el.className='judgement '+type.toLowerCase();clearTimeout(lastJudgement);lastJudgement=setTimeout(()=>el.textContent='',300)}
-function miss(n){n.hit=true;counts.miss++;combo=0;$('#combo').textContent='';judge('MISS')}
-function loop(){if(!running)return;const now=audioCtx.currentTime-startAt;const s=songs[selected];const travel=1.65;document.querySelectorAll('.note').forEach(e=>e.remove());for(const n of notes){if(n.hit)continue;const until=n.time-now;if(until<-.22){miss(n);continue}if(until>travel)continue;const el=document.createElement('div');el.className='note';el.style.bottom=(18+Math.max(0,until)/travel*78)+'%';el.style.background=`linear-gradient(90deg,${s.color[0]},${s.color[1]},#75e7f5)`;document.querySelector(`.lane[data-lane="${n.lane}"]`).appendChild(el)}const duration=songs[selected].duration||60;const progress=Math.max(0,Math.min(100,now/duration*100));$('#progressFill').style.width=progress+'%';$('#progressText').textContent=Math.max(0,Math.floor(now))+' / '+duration+' SEC';if(now>duration+2){finish();return}raf=requestAnimationFrame(loop)}
-function finish(){stopGame();startTitleMusic();const judged=counts.perfect+counts.great+counts.good+counts.miss;const accuracy=judged?((counts.perfect+counts.great*.7+counts.good*.4)/judged*100):0;const grade=accuracy>=95?'S':accuracy>=85?'A':accuracy>=70?'B':accuracy>=50?'C':'D';$('#resultSong').textContent=songs[selected].title.toUpperCase();$('#resultGrade').textContent=grade;$('#resultScore').textContent=String(score).padStart(7,'0');$('#resAccuracy').textContent=accuracy.toFixed(1)+'%';$('#resCombo').textContent=maxCombo;$('#resPerfect').textContent=counts.perfect;$('#resMiss').textContent=counts.miss;show('resultScreen')}
-window.addEventListener('keydown',e=>{if(e.repeat)return;const i=keys.indexOf(e.key.toLowerCase());if(i>=0){e.preventDefault();hit(i)}if(e.key==='Escape'&&running){stopGame();startTitleMusic();show('selectScreen')}});
-document.querySelectorAll('.lane').forEach(l=>{const i=+l.dataset.lane;l.addEventListener('pointerdown',e=>{e.preventDefault();hit(i)})});
-renderSongs();selectSong(0);show('homeScreen');
-
-// Subtle ambient particle field.
-const canvas=$('#ambient'),ctx=canvas.getContext('2d');let particles=[];function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);particles=Array.from({length:Math.min(65,Math.floor(innerWidth/18))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.7+.3,v:Math.random()*.22+.04,a:Math.random()*.5+.12}))}function draw(){ctx.clearRect(0,0,innerWidth,innerHeight);for(const p of particles){p.y-=p.v;if(p.y<0){p.y=innerHeight;p.x=Math.random()*innerWidth}ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(190,174,255,${p.a})`;ctx.fill()}requestAnimationFrame(draw)}addEventListener('resize',resize);resize();draw();
+function choose(choice){if(choice.memory)addMemory(choice.memory);if(choice.effect){state.trust+=choice.effect.trust||0;state.courage+=choice.effect.courage||0;}state.choices.push({from:state.node,to:choice.next,label:choice.label});state.node=choice.next;render();}
+function restart(){state={node:'wake',memories:[],trust:0,courage:0,choices:[],ending:null};render();closeModal($('#journalModal'));}
+function save(){try{localStorage.setItem('beatBloomStorySave',JSON.stringify(state));$('#saveModal').classList.add('open');$('#saveModal').setAttribute('aria-hidden','false');}catch(e){alert('このブラウザでは保存できませんでした。');}}
+function load(){try{const raw=localStorage.getItem('beatBloomStorySave');if(!raw)return false;const parsed=JSON.parse(raw);if(!parsed||!scenes[parsed.node]||!Array.isArray(parsed.memories))return false;state=parsed;return true;}catch(e){return false;}}
+function openJournal(){const list=$('#memoryList');list.innerHTML='';if(!state.memories.length){const empty=document.createElement('div');empty.className='memory-empty';empty.textContent='まだ記憶は見つかっていない。世界を探索してみよう。';list.appendChild(empty);}else{state.memories.forEach(id=>{const m=memoryData[id];if(!m)return;const item=document.createElement('article');item.className='memory-entry';const title=document.createElement('b');title.textContent='✧ '+m.title;const desc=document.createElement('p');desc.textContent=m.text;item.append(title,desc);list.appendChild(item);});}$('#journalHint').textContent='見つけた記憶：'+state.memories.length+' / '+Object.keys(memoryData).length;$('#journalModal').classList.add('open');$('#journalModal').setAttribute('aria-hidden','false');}
+function closeModal(el){el.classList.remove('open');el.setAttribute('aria-hidden','true');}
+$('#journalBtn').onclick=openJournal;$('#closeJournal').onclick=()=>closeModal($('#journalModal'));$('#journalContinue').onclick=()=>closeModal($('#journalModal'));
+$('#saveBtn').onclick=save;$('#closeSave').onclick=()=>closeModal($('#saveModal'));
+$('#journalModal').addEventListener('click',e=>{if(e.target===$('#journalModal'))closeModal($('#journalModal'));});
+$('#saveModal').addEventListener('click',e=>{if(e.target===$('#saveModal'))closeModal($('#saveModal'));});
+$('#soundToggle').onclick=()=>{muted=!muted;titleAudio.volume=muted?0:.72;$('#soundToggle').style.opacity=muted?'.4':'1';};
+function startMusic(){titleAudio.loop=true;titleAudio.volume=muted?0:.72;const p=titleAudio.play();if(p&&p.catch)p.catch(()=>{});}
+function leaveIntro(skip){const intro=$('#introScreen');if(!intro)return;startMusic();if(skip){intro.classList.add('leaving');setTimeout(()=>intro.remove(),1250);return;}intro.classList.add('playing');setTimeout(()=>{if(!intro.isConnected)return;intro.classList.add('leaving');setTimeout(()=>intro.remove(),1300);},7600);}
+$('#enterWorld').onclick=()=>leaveIntro(false);$('#skipIntro').onclick=()=>leaveIntro(true);
+if(!load())state={node:'wake',memories:[],trust:0,courage:0,choices:[],ending:null};
+makePetals();render();
+const canvas=$('#ambient'),ctx=canvas.getContext('2d');let particles=[];
+function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);particles=Array.from({length:Math.min(65,Math.floor(innerWidth/18))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.7+.3,v:Math.random()*.22+.04,a:Math.random()*.5+.12}));}
+function draw(){ctx.clearRect(0,0,innerWidth,innerHeight);for(const p of particles){p.y-=p.v;if(p.y<0){p.y=innerHeight;p.x=Math.random()*innerWidth;}ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle='rgba(190,174,255,'+p.a+')';ctx.fill();}requestAnimationFrame(draw);}
+addEventListener('resize',resize);resize();draw();
 })();
