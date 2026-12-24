@@ -5,7 +5,7 @@ const songs = [
  {id:'aurora',title:'Aurora Drive',artist:'BEAT BLOOM STUDIO',desc:'夜明けを駆け抜ける、きらめくシンセサウンド。',bpm:120,level:'NORMAL ★★',color:['#f49bd1','#8b83e8'],wave:[392,440,523,659],bass:98},
  {id:'blue',title:'Deep Blue',artist:'BEAT BLOOM STUDIO',desc:'深い海を漂うような、透明感のあるエレクトロ。',bpm:108,level:'EASY ★',color:['#65dce9','#4659b4'],wave:[330,392,494,587],bass:82},
  {id:'sunset',title:'Candy Sunset',artist:'BEAT BLOOM STUDIO',desc:'弾けるビートと甘いメロディ。夕焼け色のダンス。',bpm:140,level:'HARD ★★★',color:['#ffbd70','#e46b9b'],wave:[440,554,659,784],bass:110},
- {id:'bloom',title:'Bloom Theme',artist:'YOUR ORIGINAL MUSIC',desc:'音楽とともに世界が目覚める、幻想的なメインテーマ。',bpm:120,level:'NORMAL ★★',color:['#b7a6ff','#72e6df'],wave:[392,440,523,659],bass:98,duration:30,audio:'assets/bloom-theme.mp3'}
+ {id:'bloom',title:'Bloom Theme',artist:'YOUR ORIGINAL MUSIC',desc:'音楽とともに世界が目覚める、幻想的なメインテーマ。',bpm:120,level:'NORMAL ★★',color:['#b7a6ff','#72e6df'],wave:[392,440,523,659],bass:98,duration:30,audio:'bloom-theme.mp3'}
 ];
 let selected=3, audioCtx=null, master=null, muted=false, running=false, startAt=0, raf=0, notes=[], score=0, combo=0, maxCombo=0, counts={perfect:0,great:0,good:0,miss:0}, total=0, lastJudgement='';
 const keys=['d','f','j','k'];
