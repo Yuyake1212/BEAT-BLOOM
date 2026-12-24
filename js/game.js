@@ -59,7 +59,14 @@ $('#saveModal').addEventListener('click',e=>{if(e.target===$('#saveModal'))close
 $('#soundToggle').onclick=()=>{muted=!muted;titleAudio.volume=muted?0:.72;$('#soundToggle').style.opacity=muted?'.4':'1';};
 function startMusic(){titleAudio.loop=true;titleAudio.volume=muted?0:.72;const p=titleAudio.play();if(p&&p.catch)p.catch(()=>{});}
 function leaveIntro(skip){const intro=$('#introScreen');if(!intro)return;startMusic();if(skip){intro.classList.add('leaving');setTimeout(()=>intro.remove(),1250);return;}intro.classList.add('playing');setTimeout(()=>{if(!intro.isConnected)return;intro.classList.add('leaving');setTimeout(()=>intro.remove(),1300);},7600);}
-$('#enterWorld').onclick=()=>leaveIntro(false);$('#skipIntro').onclick=()=>leaveIntro(true);
+// Use delegated click handling so the opening controls remain responsive
+// even if another script or a browser cache changes direct element binding.
+document.addEventListener('click',e=>{
+ const enter=e.target.closest('#enterWorld');
+ const skip=e.target.closest('#skipIntro');
+ if(enter){e.preventDefault();leaveIntro(false);}
+ else if(skip){e.preventDefault();leaveIntro(true);}
+});
 if(!load())state={node:'wake',memories:[],trust:0,courage:0,choices:[],ending:null};
 makePetals();render();
 const canvas=$('#ambient'),ctx=canvas.getContext('2d');let particles=[];
