@@ -102,6 +102,10 @@ document.addEventListener('click',e=>{
  if(enter){e.preventDefault();leaveIntro(false);}
  else if(skip){e.preventDefault();leaveIntro(true);}
 });
+// Escape key also skips the cinematic opening for keyboard users.
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape' && $('#introScreen')){e.preventDefault();leaveIntro(true);}
+});
 if(!load())state={node:'wake',memories:[],trust:0,courage:0,choices:[],ending:null};
 makePetals();render();
 const canvas=$('#ambient'),ctx=canvas.getContext('2d');let particles=[];
