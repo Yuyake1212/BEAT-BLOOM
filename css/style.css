@@ -307,3 +307,60 @@
 .world-stage.scene-starlake .luna-orb{box-shadow:0 0 26px #b5e7ff99,0 0 70px #9dcaff66}
 @media(max-width:700px){.luna-companion{left:14px;bottom:auto;top:56px;max-width:calc(100% - 28px);gap:9px}.luna-orb{flex-basis:48px;width:48px;height:48px}.luna-silhouette{font-size:24px}.luna-words{padding:7px 10px}.luna-words p{font-size:10px;line-height:1.6}}
 @media(prefers-reduced-motion:reduce){.luna-orb,.luna-orb:before,.luna-orb:after,.luna-silhouette{animation:none!important}}
+
+/* UPDATE 08 — BEAT BLOOM ARCADE + SKY ISLAND */
+[hidden]{display:none!important}
+.arcade-hub{position:relative;isolation:isolate;min-height:calc(100svh - 54px);padding:clamp(34px,7vh,76px) 7% 32px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#34305e 0%,#171a36 42%,#090c1b 100%);color:#f4f1ff}
+.arcade-hub:before{content:"";position:absolute;inset:0;z-index:-2;opacity:.45;background-image:radial-gradient(1px 1px at 13% 18%,#fff 50%,transparent),radial-gradient(2px 2px at 79% 22%,#d8d2ff 50%,transparent),radial-gradient(1px 1px at 58% 67%,#fff 50%,transparent),radial-gradient(1px 1px at 91% 79%,#fff 50%,transparent);background-size:260px 230px}
+.hub-orbit{position:absolute;z-index:-1;left:50%;top:32%;width:min(76vw,900px);aspect-ratio:1;border:1px solid #c8baff12;border-radius:50%;transform:translate(-50%,-50%) scaleY(.38) rotate(-18deg);box-shadow:0 0 70px #9f8aff0a}
+.hub-orbit-b{width:min(58vw,700px);transform:translate(-50%,-50%) scaleY(.42) rotate(34deg);border-color:#ffb9e910}
+.hub-header{text-align:center;margin:0 auto clamp(42px,7vh,76px)}
+.hub-eyebrow{font:700 9px "DM Sans",sans-serif;letter-spacing:.34em;color:#b8b1dc}
+.hub-logo{margin-top:13px;font:600 clamp(42px,7vw,76px) "DM Sans",sans-serif;letter-spacing:.15em;text-shadow:0 0 35px #b5a5ff55}
+.hub-logo em{font-style:normal;font-weight:400;color:#d7cfff}
+.hub-header p{margin:10px 0 0;color:#b8bad4;font:13px "Shippori Mincho",serif;letter-spacing:.2em}
+.hub-section-label{max-width:1040px;margin:0 auto 15px;display:flex;justify-content:space-between;color:#a9a8c9;font:700 9px "DM Sans",sans-serif;letter-spacing:.23em}
+.hub-section-label i{font-style:normal;color:#f0bde9}
+.hub-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:1040px;margin:auto}
+.hub-game-card{min-width:0;padding:0;text-align:left;color:#fff;border:1px solid #ffffff20;border-radius:9px;overflow:hidden;background:linear-gradient(145deg,#ffffff10,#ffffff04);box-shadow:0 18px 55px #03040d55;transition:transform .3s,border-color .3s,box-shadow .3s;cursor:pointer}
+.hub-game-card:hover{transform:translateY(-5px);border-color:#d6c6ff77;box-shadow:0 24px 70px #03040d88,0 0 30px #b8a5ff13}
+.hub-card-art{height:clamp(170px,25vw,260px);display:grid;place-items:center;position:relative;overflow:hidden}
+.story-art{background:radial-gradient(ellipse at 50% 60%,#a46fba,#3c3d70 44%,#131a35 100%)}
+.story-art:before,.sky-art:before{content:"";position:absolute;inset:0;background:linear-gradient(130deg,transparent 30%,#ffffff12 50%,transparent 70%);transform:translateX(-100%);animation:hubShine 8s ease-in-out infinite}
+@keyframes hubShine{50%,100%{transform:translateX(100%)}}
+.art-flower{font-size:clamp(75px,10vw,120px);color:#f4d7ff;text-shadow:0 0 25px #fff,0 0 75px #e6aaff;animation:hubFloat 6s ease-in-out infinite}
+.art-stars{position:absolute;top:17%;right:13%;color:#fff8;letter-spacing:1em}
+.sky-art{background:linear-gradient(180deg,#101c40,#375c8c 58%,#d29bc6)}
+.sky-art:after{content:"";position:absolute;bottom:-15%;left:-10%;width:120%;height:40%;border-radius:50%;background:#e8c4e0;filter:blur(22px);opacity:.45}
+.sky-art-island{position:absolute;z-index:1;bottom:20%;width:48%;height:24%;background:linear-gradient(165deg,#a7d0a8,#4e786e 55%,#263b54);clip-path:polygon(0 0,100% 0,82% 38%,66% 100%,30% 78%,18% 40%);filter:drop-shadow(0 15px 18px #0b173c99);animation:hubFloat 7s ease-in-out infinite}
+.sky-art-island:before{content:"";position:absolute;top:0;left:0;right:0;height:30%;background:#d6e8bb}
+.sky-art-moon{position:absolute;top:12%;right:19%;width:46px;height:46px;border-radius:50%;background:#fff0d8;box-shadow:0 0 35px #fff2d8aa}
+.sky-art-stars{position:absolute;top:16%;left:16%;color:#fff;letter-spacing:1.2em}
+@keyframes hubFloat{50%{transform:translateY(-10px) rotate(2deg)}}
+.hub-card-copy{display:grid;padding:20px 22px 22px;gap:8px}
+.hub-card-copy small{color:#a9a6c9;font:700 8px "DM Sans",sans-serif;letter-spacing:.17em}
+.hub-card-copy b{font:600 22px "DM Sans",sans-serif;letter-spacing:.12em}
+.hub-card-copy>span{color:#b9bad2;font:12px/1.8 "Shippori Mincho",serif}
+.hub-card-copy i{margin-top:8px;color:#e7c9ef;font:700 9px "DM Sans",sans-serif;letter-spacing:.2em;font-style:normal}
+.hub-footer{max-width:1040px;margin:34px auto 0;padding-top:14px;border-top:1px solid #ffffff16;display:flex;justify-content:space-between;color:#747b9d;font:8px "DM Sans",sans-serif;letter-spacing:.17em}.hub-footer b{color:#e6b8ee;margin-left:8px}
+.sky-game-screen{min-height:calc(100svh - 54px);padding:14px 5% 24px;background:radial-gradient(ellipse at 50% 0%,#28345e,#0a1023 72%);color:#f4f2ff}
+.sky-topbar{max-width:1300px;margin:0 auto 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sky-topbar>div{display:grid;gap:3px;text-align:center}.sky-topbar small{font:8px "DM Sans",sans-serif;letter-spacing:.2em;color:#929cbd}.sky-topbar b{font:600 17px "DM Sans",sans-serif;letter-spacing:.16em}
+.sky-back,.sky-view-toggle{border:1px solid #ffffff30;background:#ffffff0b;color:#e9e6ff;border-radius:30px;padding:10px 15px;font-size:10px;cursor:pointer}.sky-view-toggle{border-color:#c9b5ff77;background:#c4aaff16}
+.sky-viewport{position:relative;max-width:1300px;height:min(76svh,820px);min-height:430px;margin:auto;overflow:hidden;border:1px solid #a9c7ff35;border-radius:9px;background:linear-gradient(#101a39,#92a8c8);box-shadow:0 25px 90px #02040c88}
+#skyCanvas{display:block;width:100%;height:100%;outline:none;cursor:crosshair}
+.sky-loading{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:13px;background:linear-gradient(180deg,#101a39,#3c527d);color:#f5f3ff;pointer-events:none;transition:opacity .7s}
+.sky-loading.done{opacity:0}
+.sky-loading b{font:500 14px "Shippori Mincho",serif;letter-spacing:.12em}.sky-loading span{font:8px "DM Sans",sans-serif;letter-spacing:.25em;color:#c0c9e9}
+.loading-orb{width:48px;height:48px;border-radius:50%;border:1px solid #d9d7ff99;box-shadow:0 0 30px #b8b3ff99,inset 0 0 18px #fff8;animation:hubFloat 2s ease-in-out infinite}
+.sky-error{position:absolute;inset:0;display:grid;place-items:center;background:#101a39;color:#ffe1ec;font-size:13px}
+.sky-hud{position:absolute;top:17px;left:18px;display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid #ffffff30;border-radius:30px;background:#0c153b77;backdrop-filter:blur(10px);font:8px "DM Sans",sans-serif;letter-spacing:.15em;color:#e4e9ff;pointer-events:none}
+.sky-hud-dot{width:6px;height:6px;border-radius:50%;background:#a8f2d7;box-shadow:0 0 10px #a8f2d7}.sky-hud-sep{opacity:.5}
+.sky-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:20px Arial;color:#fff9;text-shadow:0 0 7px #15234c;pointer-events:none}
+.sky-help{position:absolute;left:50%;bottom:17px;transform:translateX(-50%);padding:8px 12px;border-radius:20px;background:#0b143d77;color:#e7eaff;font-size:9px;white-space:nowrap;backdrop-filter:blur(8px);pointer-events:none}
+.sky-mobile-controls{display:none;position:absolute;left:15px;right:15px;bottom:18px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+.move-pad,.jump-pad{pointer-events:auto}.move-pad{display:grid;justify-items:center;gap:5px}.move-pad>div{display:flex;gap:5px}.move-pad button,.jump-pad{width:42px;height:42px;border:1px solid #ffffff66;border-radius:12px;background:#111b46aa;color:white;font-size:14px;touch-action:none}
+.jump-pad{width:62px;height:62px;border-radius:50%;font:700 9px "DM Sans",sans-serif;letter-spacing:.08em}
+.sky-bottom{max-width:1300px;margin:12px auto 0;display:flex;justify-content:space-between;color:#8993b2;font-size:9px;letter-spacing:.08em}
+@media(max-width:760px){.arcade-hub{padding:38px 5% 25px}.hub-header{margin-bottom:40px}.hub-games{grid-template-columns:1fr;gap:13px}.hub-card-art{height:180px}.hub-card-copy{padding:16px 18px}.hub-card-copy b{font-size:19px}.hub-footer{font-size:7px;gap:10px}.sky-game-screen{padding:10px 3% 16px}.sky-viewport{height:calc(100svh - 190px);min-height:400px}.sky-mobile-controls{display:flex}.sky-help{bottom:112px;font-size:8px}.sky-bottom{font-size:8px}.sky-bottom span:last-child{display:none}.sky-topbar b{font-size:14px}.sky-back,.sky-view-toggle{padding:9px 11px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.hub-card-art:before,.art-flower,.sky-art-island,.loading-orb{animation:none!important}}
