@@ -24,15 +24,47 @@
     <button class="intro-enter" id="enterWorld"><span>ENTER THE WORLD</span><i>✦</i></button><button class="intro-skip" id="skipIntro" type="button" aria-label="オープニングをスキップ">オープニングをスキップ <span aria-hidden="true">↗</span></button><div class="intro-progress"><span></span></div>
   </div>
   <canvas id="ambient" aria-hidden="true"></canvas><div class="grain"></div>
-  <header class="topbar story-topbar">
+
+  <main class="arcade-hub" id="arcadeHub" hidden>
+    <div class="hub-orbit hub-orbit-a"></div><div class="hub-orbit hub-orbit-b"></div>
+    <div class="hub-header"><span class="hub-eyebrow">A WORLD OF MUSIC & DISCOVERY</span><div class="hub-logo">BEAT <em>BLOOM</em></div><p>音楽と、まだ見ぬ世界へ。</p></div>
+    <div class="hub-section-label"><span>SELECT YOUR EXPERIENCE</span><i>✦</i></div>
+    <div class="hub-games">
+      <button class="hub-game-card story-game-card" id="openStoryGame">
+        <span class="hub-card-art story-art"><span class="art-flower">✳</span><span class="art-stars">✦　·　✧</span></span>
+        <span class="hub-card-copy"><small>STORY ADVENTURE · CHAPTER 01–02</small><b>STORY WORLD</b><span>選択で変わる、記憶と音楽の物語。</span><i>PLAY STORY　↗</i></span>
+      </button>
+      <button class="hub-game-card sky-game-card" id="openSkyGame">
+        <span class="hub-card-art sky-art"><span class="sky-art-island"></span><span class="sky-art-moon"></span><span class="sky-art-stars">✦　✧　·</span></span>
+        <span class="hub-card-copy"><small>3D EXPLORATION · NEW WORLD</small><b>SKY ISLAND</b><span>浮島を歩き、秘密を見つける自由な旅。</span><i>EXPLORE　↗</i></span>
+      </button>
+    </div>
+    <div class="hub-footer"><span>BEAT BLOOM ARCADE</span><span>MORE WORLDS ARE GROWING <b>✦</b></span></div>
+  </main>
+  <main class="sky-game-screen" id="skyGameScreen" hidden>
+    <div class="sky-topbar"><button class="sky-back" id="skyBack">← ゲーム一覧</button><div><small>BEAT BLOOM · 3D WORLD</small><b>SKY ISLAND</b></div><button class="sky-view-toggle" id="viewToggle">三人称に切替</button></div>
+    <div class="sky-viewport" id="skyViewport"><canvas id="skyCanvas"></canvas>
+      <div class="sky-loading" id="skyLoading"><div class="loading-orb"></div><b>浮島を読み込んでいます</b><span>THE WORLD IS BLOOMING...</span></div>
+      <div class="sky-error" id="skyError" hidden>3Dモデルを読み込めませんでした。ページを再読み込みしてください。</div>
+      <div class="sky-hud"><span class="sky-hud-dot"></span><span id="viewLabel">FIRST PERSON</span><span class="sky-hud-sep">·</span><span>WASD / MOUSE</span></div>
+      <div class="sky-crosshair" id="skyCrosshair">＋</div>
+      <div class="sky-help" id="skyHelp">画面をクリックして視点操作　ESCでマウス解除</div>
+      <div class="sky-mobile-controls" id="skyMobileControls">
+        <div class="move-pad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
+        <button class="jump-pad" id="skyJump">JUMP</button>
+      </div>
+    </div>
+    <div class="sky-bottom"><span>WASD 移動　SPACE ジャンプ　SHIFT ダッシュ</span><span>クリックでマウス視点操作</span></div>
+  </main>
+\n  <header class="topbar story-topbar" id="storyTopbar" hidden>
     <a class="brand" href="#" aria-label="BEAT BLOOM home"><span class="brand-mark">✳</span><span>BEAT<span class="brand-light">BLOOM</span></span></a>
     <div class="top-right"><span class="world-status-dot"></span><span>THE MEMORY GARDEN</span><button class="icon-btn" id="soundToggle" aria-label="音楽の音量切替">♫</button></div>
   </header>
-  <main class="story-main">
+  <main class="story-main" id="storyMain" hidden>
     <section class="story-screen" id="storyScreen">
       <div class="story-toolbar">
         <div><div class="chapter-kicker" id="chapterKicker">PROLOGUE <span>・</span> CHAPTER 01</div><div class="chapter-name" id="chapterName">色を失くした庭</div></div>
-        <div class="story-tools"><button class="tool-button" id="journalBtn">✧ 記憶 <span id="memoryCount">0</span></button><button class="tool-button" id="saveBtn">保存</button></div>
+        <div class="story-tools"><button class="tool-button" id="gameHubBtn">ゲーム一覧</button><button class="tool-button" id="journalBtn">✧ 記憶 <span id="memoryCount">0</span></button><button class="tool-button" id="saveBtn">保存</button></div>
       </div>
       <div class="story-progress"><span id="storyProgress"></span></div>
       <div class="world-stage world-meadow" id="worldStage">
@@ -69,6 +101,6 @@
   </div>
   <audio id="titleAudio" preload="auto" src="bloom-theme.mp3"></audio>
   <audio id="chapter2Audio" preload="none" src="chapter-2-theme.mp3"></audio>
-  <script src="js/game.js"></script>
+  <script src="js/game.js"></script>\n  <script type="module" src="js/sky-island.js"></script>
 </body>
 </html>
