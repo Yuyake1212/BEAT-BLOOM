@@ -14,7 +14,7 @@ const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
 let groundY = 0, hasGround = false, islandBounds = null, spawn = new THREE.Vector3();
-const maxWalkableSlope = 38;
+const maxWalkableSlope = 52;
 const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/central-island.glb?v=2';
 
 function showStory(){
@@ -81,8 +81,7 @@ function getGroundInfo(x,z,fromY= islandBounds?.max.y + 30 || 300){
   if(!hits.length) return null;
   const hit=hits[0];
   const normal=hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0,1,0);
-  if(normal.y<0) normal.negate();
-  const slope=Math.acos(THREE.MathUtils.clamp(normal.y,-1,1))*180/Math.PI;
+  const slope=normal.y<=0 ? 180 : Math.acos(THREE.MathUtils.clamp(normal.y,-1,1))*180/Math.PI;
   return {y:hit.point.y,slope,point:hit.point.clone()};
 }
 function findSafeSpawn(){
@@ -241,16 +240,19 @@ function animate(){
     if(dx||dz){
       const nextX=player.position.x+dx, nextZ=player.position.z+dz;
       const nextGround=getGroundInfo(nextX,nextZ,player.position.y+5);
-      const maxStep=1.05, maxSlope=maxWalkableSlope;
-      const wallBlocked=blockedByWall(dx,dz);
-      if(!wallBlocked && (!nextGround || (nextGround.slope<=maxSlope && nextGround.y<=player.position.y-1.72+maxStep))){
+      const footY=player.position.y-1.72;
+      const isRising=velocity.y>0.15;
+      const maxStep=isRising ? 2.9 : 0.55;
+      const wallBlocked=!isRising && blockedByWall(dx,dz);
+      const canStandOnNext=nextGround && nextGround.slope<=maxWalkableSlope && nextGround.y<=footY+maxStep;
+      if(!wallBlocked && (!nextGround || canStandOnNext)){
         player.position.x=nextX;player.position.z=nextZ;
       }
     }
-    if((keys.Space||moveTouch.jump) && hasGround && Math.abs(velocity.y)<.01 && player.position.y<=groundY+1.78)velocity.y=8.5;
+    if((keys.Space||moveTouch.jump) && hasGround && Math.abs(velocity.y)<.01 && player.position.y<=groundY+1.9)velocity.y=9.5;
     velocity.y-=22*dt; player.position.y+=velocity.y*dt;
     const groundHit=raycastGround(player.position.x,player.position.z,player.position.y+4);
-    if(groundHit && groundHit.slope<=maxWalkableSlope && player.position.y<=groundY+1.72){player.position.y=groundY+1.72;velocity.y=0;}
+    if(groundHit && groundHit.slope<=maxWalkableSlope && velocity.y<=0 && player.position.y<=groundY+1.72){player.position.y=groundY+1.72;velocity.y=0;}
     if(!Number.isFinite(player.position.y)||player.position.y<islandBounds.min.y-30){
       player.position.copy(spawn);velocity.set(0,0,0);
     }
