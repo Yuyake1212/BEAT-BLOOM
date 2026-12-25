@@ -14,7 +14,7 @@ const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
 let groundY = 0, islandBounds = null, spawn = new THREE.Vector3();
-const MODEL_URL = '../BEAT-BLOOM/assets/models/central-island.glb';
+const MODEL_URL = '../assets/models/central-island.glb';
 
 function showStory(){
   hub.hidden = true; skyScreen.hidden = true;
