@@ -56,8 +56,8 @@ function exploreSpot(spot){
  state.explored=state.explored||[];
  if(state.explored.includes(spot.id))return;
  state.explored.push(spot.id);addMemory(spot.memory);
- const note=$('#explorationNotice');if(note)note.textContent=spot.detail;
  renderExploration();
+ const note=$('#explorationNotice');if(note)note.textContent=spot.detail;
 }
 function renderExploration(){
  const root=$('#explorationPanel');if(!root)return;
