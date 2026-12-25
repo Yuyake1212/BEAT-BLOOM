@@ -95,6 +95,31 @@ function render(){
  const worldNotes=[];if(state.memories.includes('flower'))worldNotes.push('花に色が戻った');if(state.memories.includes('song'))worldNotes.push('川が光を取り戻した');if(state.memories.includes('star'))worldNotes.push('星が空に戻った');
  if(worldNotes.length)$('#chapterLocation').textContent+=' ・ '+worldNotes.join(' / ');
  $('#storyText').textContent=scene.text;$('#storyChoices').innerHTML='';renderExploration();
+ const luna=$('#lunaCompanion');
+ const lunaLine=$('#lunaLine');
+ const inChapterTwo=state.node.startsWith('c2_');
+ const lunaLines={
+  c2_arrival:state.memories.includes('lantern')?'この灯り……懐かしい。誰かと一緒に持っていた気がする。':'ここが星降る水鏡。静かな場所だけど、何かを思い出せそう。',
+  c2_lantern:'このランタン、私のことを待っていたみたい。',
+  c2_luna:'ごめんね。思い出そうとすると、胸の奥が少しだけ痛むの。',
+  c2_mirror:state.memories.includes('echo')?'あの声……もう一度聞こえたら、きっと何かがわかる。':'星が水面に映っている。まるで空と湖がつながっているみたい。',
+  c2_echo:'今の声、私を知っている人の声だった。',
+  c2_riddle1:'いちばん高い星を探して。きっと道しるべになるよ。',
+  c2_riddle2:'青い光をたどってみよう。湖の色と同じ光だよ。',
+  c2_riddle3:'最後の星を見つけたら、きっと道が開く。',
+  c2_bridge:'大丈夫。ゆっくりでいいから、一緒に進もう。',
+  c2_shrine:'この紋章……忘れていた大切な約束につながっている気がする。',
+  c2_memory:'少しずつ思い出してきた。あなたがそばにいてくれてよかった。',
+  c2_finale:'星を見上げると、あの日の約束が心に浮かぶの。'
+ };
+ if(luna&&lunaLine){
+   luna.hidden=!inChapterTwo;
+   if(inChapterTwo){
+     lunaLine.textContent=lunaLines[state.node]||(state.memories.length>=5?'あなたが見つけた記憶が、この湖を少しずつ目覚めさせているね。':'この場所には、まだ見つけていない記憶がありそう。');
+     luna.classList.remove('luna-enter');void luna.offsetWidth;luna.classList.add('luna-enter');
+   }
+ }
+
  $('#continueBtn').classList.remove('visible');
  if(scene.ending){
    const isTwo=state.node==='c2_finale';
