@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $ = (id) => document.getElementById(id);
 const hub = $('arcadeHub');
@@ -6,6 +7,7 @@ const storyTopbar = $('storyTopbar');
 const storyMain = $('storyMain');
 const skyScreen = $('skyGameScreen');
 let renderer, scene, camera, island, player, animationId, clock, raycaster;
+let treeModel = null, treeLoading = false;
 let yaw = 0, pitch = -0.12, thirdPerson = false, pointerLocked = false, loaded = false;
 let chapterTitleTimer = null;
 const keys = Object.create(null);
@@ -187,6 +189,7 @@ function buildIsland(){
     base.position.y=-23*p.s;base.rotation.y=.25;isle.add(base);isle.position.set(p.x,p.y,p.z);scene.add(isle);
   }
   scene.add(island);island.updateMatrixWorld(true);islandBounds=new THREE.Box3().setFromObject(island);findSafeSpawn();
+  loadTreeModel();
   if(player)scene.remove(player);velocity.set(0,0,0);player=new THREE.Group();
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1,5,10),new THREE.MeshStandardMaterial({color:0x8e9dce,roughness:.5,metalness:.12}));
   body.position.y=.95;player.add(body);
@@ -194,6 +197,40 @@ function buildIsland(){
   player.position.copy(spawn);player.visible=thirdPerson;scene.add(player);
   $('skyError').hidden=true;$('skyLoading').classList.add('done');setTimeout(()=>$('skyLoading').hidden=true,500);
   startLoop();showChapterTitle();
+}
+function loadTreeModel(){
+  if(treeModel || treeLoading || !scene || !island) return;
+  treeLoading = true;
+  const loader = new GLTFLoader();
+  const modelUrl = new URL('../assets/models/tree-test.glb', import.meta.url).href;
+  loader.load(modelUrl, (gltf) => {
+    treeModel = gltf.scene;
+    treeModel.name = 'Sky Island Tree';
+    treeModel.updateMatrixWorld(true);
+    const initialBounds = new THREE.Box3().setFromObject(treeModel);
+    const initialSize = initialBounds.getSize(new THREE.Vector3());
+    if(initialSize.y > 0){
+      const targetHeight = 16;
+      const scale = THREE.MathUtils.clamp(targetHeight / initialSize.y, 0.01, 30);
+      treeModel.scale.setScalar(scale);
+    }
+    treeModel.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(treeModel);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const treeX = 24, treeZ = -18;
+    const ground = getGroundInfo(treeX, treeZ, islandBounds.max.y + 35);
+    treeModel.position.x -= center.x;
+    treeModel.position.z -= center.z;
+    treeModel.position.y += (ground ? ground.y : 27) - bounds.min.y;
+    scene.add(treeModel);
+    treeModel.updateMatrixWorld(true);
+    $('skyHelp').textContent = '木のモデルを配置しました　WASDで探索';
+    treeLoading = false;
+  }, undefined, (error) => {
+    console.error('Tree model load failed:', error);
+    treeLoading = false;
+    $('skyHelp').textContent = '木の読み込みに失敗しました。ファイル形式を確認してください';
+  });
 }
 $('skyRetry')?.addEventListener('click',()=>{if(!renderer){loaded=false;startSky();}else buildIsland();});
 function addSkyDecor(){
