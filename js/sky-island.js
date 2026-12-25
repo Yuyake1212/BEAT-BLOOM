@@ -14,7 +14,7 @@ const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
 let groundY = 0, hasGround = false, islandBounds = null, spawn = new THREE.Vector3();
-const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/central-island.glb';
+const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/central-island.glb?v=2';
 
 function showStory(){
   hub.hidden = true; skyScreen.hidden = true;
@@ -149,8 +149,8 @@ function raycastGround(x,z,fromY){
   if(!island)return;
   raycaster.set(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0));
   const hits=raycaster.intersectObject(island,true);
-  if(hits.length) { groundY=hits[0].point.y; spawn.y=groundY+1.75; }
-  else { groundY=islandBounds ? islandBounds.min.y : 0; spawn.y=groundY+2; }
+  if(hits.length) { hasGround=true; groundY=hits[0].point.y; spawn.y=groundY+1.75; }
+  else { hasGround=false; }
 }
 function updateCamera(dt){
   if(!player)return;
