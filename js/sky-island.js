@@ -77,7 +77,8 @@ function loadIslandModel(){
   const loader = new GLTFLoader();
   $('skyLoading').hidden=false; $('skyLoading').classList.remove('done'); $('skyError').hidden=true;
   loader.load(MODEL_URL, gltf => {
-    if(island){scene.remove(island); island=null;}\n    island = gltf.scene;
+    if(island){scene.remove(island); island=null;}
+    island = gltf.scene;
     island.updateMatrixWorld(true);
     let box = new THREE.Box3().setFromObject(island);
     const size = box.getSize(new THREE.Vector3());
@@ -110,7 +111,8 @@ function loadIslandModel(){
     body.position.y=.95; body.castShadow=true; player.add(body);
     const glow = new THREE.PointLight(0xb5c9ff,1.3,5); glow.position.y=1.5; player.add(glow);
     player.position.copy(spawn); player.visible = thirdPerson; scene.add(player);
-    $('skyError').hidden=true;\n    $('skyLoading').classList.add('done');
+    $('skyError').hidden=true;
+    $('skyLoading').classList.add('done');
     setTimeout(()=>{ $('skyLoading').hidden=true; },750);
     startLoop();
   }, xhr => {
@@ -121,7 +123,8 @@ function loadIslandModel(){
     const detail=$('skyErrorDetail'); if(detail) detail.textContent=(err && err.message ? err.message : '通信またはGLB形式のエラー')+' / URL: '+MODEL_URL;
   });
 }
-$('skyRetry')?.addEventListener('click',()=>{if(!renderer){loaded=false;startSky();}else loadIslandModel();});\nfunction addSkyDecor(){
+$('skyRetry')?.addEventListener('click',()=>{if(!renderer){loaded=false;startSky();}else loadIslandModel();});
+function addSkyDecor(){
   const stars = new THREE.Group();
   const geo = new THREE.BufferGeometry();
   const points = [];
