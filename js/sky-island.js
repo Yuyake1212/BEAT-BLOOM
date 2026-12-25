@@ -1,5 +1,4 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $ = (id) => document.getElementById(id);
 const hub = $('arcadeHub');
@@ -16,7 +15,6 @@ const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
 let groundY = 0, hasGround = false, islandBounds = null, spawn = new THREE.Vector3();
 const maxWalkableSlope = 52;
-const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/chapter-3-island-428.glb?v=1';
 
 function showStory(){
   hub.hidden = true; skyScreen.hidden = true;
@@ -47,35 +45,24 @@ function toggleView(){
   updateCamera(0);
 }
 function startSky(){
-  if (loaded) { $('skyLoading').hidden=false; $('skyLoading').classList.remove('done'); $('skyError').hidden=true; loadIslandModel(); return; }
-  loaded = true;
-  const viewport = $('skyViewport');
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9ab5d8);
-  scene.fog = new THREE.FogExp2(0x9ab5d8, 0.0019);
-  camera = new THREE.PerspectiveCamera(76, viewport.clientWidth / viewport.clientHeight, 0.1, 1200);
-  renderer = new THREE.WebGLRenderer({canvas:$('skyCanvas'),antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
-  renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
-  // Test the medium-size Chapter 3 island model (about 44.9 MB).
-  // Keep realtime mesh shadows disabled to reduce browser rendering load.
-  renderer.shadowMap.enabled = false;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-  scene.add(new THREE.HemisphereLight(0xddeaff,0x42516a,2.0));
-  const sun = new THREE.DirectionalLight(0xffe6d0,3.0);
-  sun.position.set(-70,120,55); sun.castShadow = false;
-  sun.shadow.mapSize.set(1024,1024);
-  sun.shadow.camera.left = -100; sun.shadow.camera.right = 100;
-  sun.shadow.camera.top = 100; sun.shadow.camera.bottom = -100;
-  scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x9fcfff,1.0); fill.position.set(70,35,-80); scene.add(fill);
-  addSkyDecor();
-  raycaster = new THREE.Raycaster();
-  clock = new THREE.Clock();
-  loadIslandModel();
+  if(loaded){$('skyLoading').hidden=true;$('skyError').hidden=true;if(!animationId)startLoop();return;}
+  loaded=true;
+  const viewport=$('skyViewport');
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x9ab5d8);
+  scene.fog=new THREE.FogExp2(0x9ab5d8,0.0019);
+  camera=new THREE.PerspectiveCamera(76,viewport.clientWidth/viewport.clientHeight,0.1,1200);
+  renderer=new THREE.WebGLRenderer({canvas:$('skyCanvas'),antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setSize(viewport.clientWidth,viewport.clientHeight,false);
+  renderer.shadowMap.enabled=false;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.12;
+  scene.add(new THREE.HemisphereLight(0xddeaff,0x42516a,2));
+  const sun=new THREE.DirectionalLight(0xffe6d0,2.6);sun.position.set(-70,120,55);scene.add(sun);
+  const fill=new THREE.DirectionalLight(0x9fcfff,1);fill.position.set(70,35,-80);scene.add(fill);
+  addSkyDecor();raycaster=new THREE.Raycaster();clock=new THREE.Clock();buildIsland();
 }
 function getGroundInfo(x,z,fromY= islandBounds?.max.y + 30 || 300){
   if(!island || !raycaster) return null;
@@ -133,58 +120,63 @@ function showChapterTitle(){
     setTimeout(()=>{title.hidden=true;},900);
   },4200);
 }
-function loadIslandModel(){
-  const loader = new GLTFLoader();
-  $('skyLoading').hidden=false; $('skyLoading').classList.remove('done'); $('skyError').hidden=true;
-  loader.load(MODEL_URL, gltf => {
-    if(island){scene.remove(island); island=null;}
-    island = gltf.scene;
-    island.updateMatrixWorld(true);
-    let box = new THREE.Box3().setFromObject(island);
-    const size = box.getSize(new THREE.Vector3());
-    const maxXZ = Math.max(size.x,size.z) || 1;
-    const scale = 150 / maxXZ;
-    island.scale.setScalar(scale);
-    island.updateMatrixWorld(true);
-    box = new THREE.Box3().setFromObject(island);
-    island.position.x -= (box.min.x + box.max.x) / 2;
-    island.position.z -= (box.min.z + box.max.z) / 2;
-    island.position.y -= box.min.y;
-    island.updateMatrixWorld(true);
-    island.traverse(obj => {
-      if (obj.isMesh) {
-        obj.castShadow = false; obj.receiveShadow = false;
-        if (obj.material) {
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach(m => { if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; });
-        }
-      }
-    });
-    scene.add(island);
-    islandBounds = new THREE.Box3().setFromObject(island);
-    findSafeSpawn();
-    if(player) scene.remove(player);
-    velocity.set(0,0,0);
-    player = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({color:0x8e9dce,roughness:.5,metalness:.12});
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(.38,1.0,5,10),bodyMat);
-    body.position.y=.95; body.castShadow=true; player.add(body);
-    const glow = new THREE.PointLight(0xb5c9ff,1.3,5); glow.position.y=1.5; player.add(glow);
-    player.position.copy(spawn); player.visible = thirdPerson; scene.add(player);
-    $('skyError').hidden=true;
-    $('skyLoading').classList.add('done');
-    setTimeout(()=>{ $('skyLoading').hidden=true; },750);
-    startLoop();
-    showChapterTitle();
-  }, xhr => {
-    if (xhr.total) $('skyLoading').querySelector('b').textContent = '浮島を読み込み中 ' + Math.round(xhr.loaded/xhr.total*100) + '%';
-  }, err => {
-    console.error('SKY ISLAND model load failed',err);
-    $('skyLoading').hidden=true; $('skyError').hidden=false;
-    const detail=$('skyErrorDetail'); if(detail) detail.textContent=(err && err.message ? err.message : '通信またはGLB形式のエラー')+' / URL: '+MODEL_URL;
-  });
+function buildIsland(){
+  $('skyLoading').hidden=false;$('skyLoading').classList.remove('done');$('skyError').hidden=true;
+  $('skyLoading').querySelector('b').textContent='浮島の世界を準備しています';
+  if(island)scene.remove(island);
+  island=new THREE.Group();
+  // Lightweight procedural grass surface: no external model or texture files.
+  const segments=84,span=156,positions=[],colors=[],indices=[],color=new THREE.Color();
+  for(let iz=0;iz<=segments;iz++){
+    const z=-span/2+span*iz/segments;
+    for(let ix=0;ix<=segments;ix++){
+      const x=-span/2+span*ix/segments,nx=x/74,nz=z/74,r=Math.sqrt(nx*nx+nz*nz);
+      const edge=THREE.MathUtils.clamp((r-.72)/.28,0,1);
+      const roll=Math.sin(x*.075)*1.7+Math.cos(z*.068)*1.5+Math.sin((x+z)*.035)*1.3;
+      positions.push(x,27+roll-edge*edge*5.5,z);
+      const shade=THREE.MathUtils.clamp(.82+roll*.018-edge*.18,.55,1);
+      color.setRGB(.20*shade,.48*shade,.28*shade);colors.push(color.r,color.g,color.b);
+    }
+  }
+  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
+    const x=-span/2+span*(ix+.5)/segments,z=-span/2+span*(iz+.5)/segments;
+    if((x/74)**2+(z/74)**2>1)continue;
+    const a=iz*(segments+1)+ix,d=a+segments+1;indices.push(a,d,a+1,a+1,d,d+1);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+  const ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94}));
+  ground.name='Procedural Grass Terrain';island.add(ground);
+  // Floating rocky underside and layered cliff fragments.
+  const rockMat=new THREE.MeshStandardMaterial({color:0x59677d,roughness:1,flatShading:true});
+  const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(1,4),rockMat);
+  rock.scale.set(73,31,73);rock.position.y=-13;island.add(rock);
+  const strata=new THREE.MeshStandardMaterial({color:0x39485f,roughness:1,flatShading:true});
+  for(let i=0;i<9;i++){
+    const angle=i/9*Math.PI*2,shard=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),strata);
+    const radius=48+(i%3)*7;shard.scale.set(13+(i%2)*5,18+(i%3)*4,12+(i%2)*4);
+    shard.position.set(Math.cos(angle)*radius,-25+(i%3)*3,Math.sin(angle)*radius);shard.rotation.y=angle;island.add(shard);
+  }
+  // Distant satellite islands are decorative and separate from the walkable main island.
+  const isleRock=new THREE.MeshStandardMaterial({color:0x64748a,roughness:1,flatShading:true});
+  const isleGrass=new THREE.MeshStandardMaterial({color:0x477d55,roughness:1});
+  for(const p of [{x:112,y:7,z:-62,s:.24},{x:-118,y:-2,z:42,s:.19},{x:35,y:-10,z:132,s:.16}]){
+    const isle=new THREE.Group(),cap=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),isleGrass);
+    cap.scale.set(42*p.s,7*p.s,35*p.s);isle.add(cap);
+    const base=new THREE.Mesh(new THREE.ConeGeometry(29*p.s,48*p.s,9),isleRock);
+    base.position.y=-23*p.s;base.rotation.y=.25;isle.add(base);isle.position.set(p.x,p.y,p.z);island.add(isle);
+  }
+  scene.add(island);island.updateMatrixWorld(true);islandBounds=new THREE.Box3().setFromObject(island);findSafeSpawn();
+  if(player)scene.remove(player);velocity.set(0,0,0);player=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1,5,10),new THREE.MeshStandardMaterial({color:0x8e9dce,roughness:.5,metalness:.12}));
+  body.position.y=.95;player.add(body);
+  const glow=new THREE.PointLight(0xb5c9ff,1.3,5);glow.position.y=1.5;player.add(glow);
+  player.position.copy(spawn);player.visible=thirdPerson;scene.add(player);
+  $('skyError').hidden=true;$('skyLoading').classList.add('done');setTimeout(()=>$('skyLoading').hidden=true,500);
+  startLoop();showChapterTitle();
 }
-$('skyRetry')?.addEventListener('click',()=>{if(!renderer){loaded=false;startSky();}else loadIslandModel();});
+$('skyRetry')?.addEventListener('click',()=>{if(!renderer){loaded=false;startSky();}else buildIsland();});
 function addSkyDecor(){
   const stars = new THREE.Group();
   const geo = new THREE.BufferGeometry();
