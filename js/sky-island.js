@@ -165,7 +165,7 @@ function buildIsland(){
     const isle=new THREE.Group(),cap=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),isleGrass);
     cap.scale.set(42*p.s,7*p.s,35*p.s);isle.add(cap);
     const base=new THREE.Mesh(new THREE.ConeGeometry(29*p.s,48*p.s,9),isleRock);
-    base.position.y=-23*p.s;base.rotation.y=.25;isle.add(base);isle.position.set(p.x,p.y,p.z);island.add(isle);
+    base.position.y=-23*p.s;base.rotation.y=.25;isle.add(base);isle.position.set(p.x,p.y,p.z);scene.add(isle);
   }
   scene.add(island);island.updateMatrixWorld(true);islandBounds=new THREE.Box3().setFromObject(island);findSafeSpawn();
   if(player)scene.remove(player);velocity.set(0,0,0);player=new THREE.Group();
