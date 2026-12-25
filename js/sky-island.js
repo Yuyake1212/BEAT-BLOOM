@@ -16,7 +16,7 @@ const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
 let groundY = 0, hasGround = false, islandBounds = null, spawn = new THREE.Vector3();
 const maxWalkableSlope = 52;
-const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/chapter-3-island.glb?v=1';
+const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/chapter-3-island-428.glb?v=1';
 
 function showStory(){
   hub.hidden = true; skyScreen.hidden = true;
@@ -57,8 +57,8 @@ function startSky(){
   renderer = new THREE.WebGLRenderer({canvas:$('skyCanvas'),antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
   renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
-  // The Chapter 3 island is a very dense 71 MB model. Disable realtime mesh shadows
-  // to keep browser rendering responsive on school Chromebooks and low-power devices.
+  // Test the medium-size Chapter 3 island model (about 44.9 MB).
+  // Keep realtime mesh shadows disabled to reduce browser rendering load.
   renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
