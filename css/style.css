@@ -230,3 +230,40 @@
     animation:none!important;
   }
 }
+
+
+/* UPDATE 04 — INSTANT OPENING SKIP + CINEMATIC WORLD MOTION */
+.intro-skip{
+  z-index:25;
+  right:max(22px,env(safe-area-inset-right));
+  bottom:max(22px,env(safe-area-inset-bottom));
+  padding:12px 17px;
+  border:1px solid #e4ddff65;
+  border-radius:999px;
+  color:#f2efff;
+  background:linear-gradient(115deg,#ffffff1c,#c9baff12);
+  box-shadow:0 5px 28px #05071366,inset 0 1px #ffffff20;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  opacity:1;
+  font-size:10px;
+  letter-spacing:.1em;
+  transition:transform .25s ease,background .25s ease,border-color .25s ease,opacity .25s ease;
+}
+.intro-skip span{margin-left:8px;color:#ffd5f1}
+.intro-skip:hover,.intro-skip:focus-visible{transform:translateY(-2px);background:#ffffff2a;border-color:#fff;outline:none}
+.intro-skip:focus-visible{box-shadow:0 0 0 3px #b8a5ff55,0 5px 28px #05071366}
+.world-stage{--camera-x:0px;--camera-y:0px;}
+.world-stage .world-sky,.world-stage .world-moon,.world-stage .world-mountains,.world-stage .world-tree,.world-stage .world-ground{
+  will-change:transform;
+}
+.world-stage .world-sky{animation:cinemaSkyDrift 34s ease-in-out infinite alternate}
+.world-stage .world-moon{animation:moonFloat 8s ease-in-out infinite,moonBreath 6s ease-in-out infinite,moonCameraDrift 21s ease-in-out infinite alternate}
+.world-stage .mountain-back{animation:cinemaFarDrift 27s ease-in-out infinite alternate}
+.world-stage .mountain-front{animation:cinemaNearDrift 22s ease-in-out infinite alternate}
+@keyframes cinemaSkyDrift{from{transform:scale(1)}to{transform:scale(1.055) translate3d(-.6%,.4%,0)}}
+@keyframes moonCameraDrift{from{translate:0 0}to{translate:-13px 8px}}
+@keyframes cinemaFarDrift{from{translate:-.4% 0;scale:1.08}to{translate:.6% -1%;scale:1.11}}
+@keyframes cinemaNearDrift{from{translate:.3% 0}to{translate:-.5% -1.2%}}
+@media(max-width:600px){.intro-skip{right:16px;bottom:max(18px,env(safe-area-inset-bottom));padding:11px 14px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){.world-stage .world-sky,.world-stage .world-moon,.world-stage .mountain-back,.world-stage .mountain-front{animation:none!important}}
