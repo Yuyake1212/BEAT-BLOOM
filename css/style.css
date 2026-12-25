@@ -408,3 +408,19 @@
     background:#ffffff09;
   }
 }
+
+
+/* UPDATE 09 — FULLSCREEN SKY ISLAND */
+.sky-top-actions{display:flex;align-items:center;gap:8px}
+.sky-fullscreen{border:1px solid #d5e3ff55;background:#d5e3ff16;color:#f1f5ff;border-radius:30px;padding:10px 15px;font-size:10px;cursor:pointer;white-space:nowrap}
+.sky-fullscreen:hover{background:#d5e3ff2b;border-color:#e6efff99}
+#skyGameScreen:fullscreen{width:100%;height:100svh;min-height:100svh;padding:10px 2%;box-sizing:border-box;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#28345e,#0a1023 72%);overflow:hidden}
+#skyGameScreen:fullscreen .sky-topbar{width:100%;flex:none}
+#skyGameScreen:fullscreen .sky-viewport{width:100%;max-width:none;min-height:0;height:auto;flex:1}
+#skyGameScreen:fullscreen .sky-bottom{width:100%;flex:none}
+@media(max-width:760px){
+  .sky-top-actions{gap:5px}
+  .sky-fullscreen{padding:9px 10px;font-size:9px}
+  #skyGameScreen:fullscreen{padding:7px 2%}
+  #skyGameScreen:fullscreen .sky-viewport{min-height:0}
+}
