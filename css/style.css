@@ -131,3 +131,102 @@
 .world-stage.scene-shrine .world-glow{background:radial-gradient(ellipse at 52% 70%,#d3e5ff55,transparent 55%)}
 .chapter-next-note{grid-column:1/-1;margin:2px 0;color:#c4c6df;font-size:11px;text-align:center;letter-spacing:.08em}
 @keyframes mirrorPulse{0%,100%{opacity:.45;transform:scaleX(.94)}50%{opacity:1;transform:scaleX(1.04)}}
+
+
+/* UPDATE 03B — CINEMATIC DIALOGUE: KEEP THE WORLD IN VIEW */
+.world-stage{
+  background:#101a35;
+  perspective:900px;
+}
+.world-stage:before{
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:-22%;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 18% 34%,#a7baff20 0%,transparent 35%),
+    radial-gradient(ellipse at 78% 26%,#e9baff1c 0%,transparent 34%),
+    conic-gradient(from 205deg at 50% 48%,transparent 0deg,#9bdfff0b 75deg,transparent 145deg,#f2c5ff0c 225deg,transparent 300deg);
+  filter:blur(12px);
+  animation:worldAuroraDrift 24s ease-in-out infinite alternate;
+}
+.world-stage:after{
+  content:"";
+  position:absolute;
+  z-index:3;
+  inset:0;
+  pointer-events:none;
+  background:
+    linear-gradient(180deg,transparent 42%,#b9d9ff08 63%,transparent 83%),
+    radial-gradient(ellipse at 50% 100%,transparent 35%,#070b1b26 100%);
+  animation:worldLightBreath 9s ease-in-out infinite;
+}
+@keyframes worldAuroraDrift{
+  0%{transform:translate3d(-2%,1%,0) rotate(-3deg) scale(1)}
+  100%{transform:translate3d(3%,-2%,0) rotate(4deg) scale(1.08)}
+}
+@keyframes worldLightBreath{0%,100%{opacity:.55}50%{opacity:1}}
+.world-stage .world-stars{animation:starSlide 45s linear infinite,starTwinkle 5.5s ease-in-out infinite alternate}
+@keyframes starTwinkle{0%{filter:brightness(.78) drop-shadow(0 0 2px #d8eaff)}100%{filter:brightness(1.35) drop-shadow(0 0 7px #d8eaff)}}
+.world-stage .world-moon{animation:moonFloat 8s ease-in-out infinite,moonBreath 6s ease-in-out infinite}
+@keyframes moonBreath{0%,100%{filter:brightness(.94)}50%{filter:brightness(1.16)}}
+.world-stage.scene-starlake .world-ground:before{
+  content:"";
+  position:absolute;
+  z-index:1;
+  left:10%;right:8%;top:12%;height:34%;
+  border-radius:50%;
+  background:repeating-linear-gradient(174deg,transparent 0 13px,#c6efff19 14px 16px,transparent 17px 28px);
+  mask-image:radial-gradient(ellipse,#000 0%,transparent 72%);
+  filter:blur(2px);
+  animation:lakeRipples 8s ease-in-out infinite;
+}
+@keyframes lakeRipples{0%,100%{transform:translateX(-2%) scaleY(.8);opacity:.35}50%{transform:translateX(2%) scaleY(1.12);opacity:.9}}
+.story-card{
+  z-index:10;
+  width:min(790px,calc(100% - 64px));
+  min-height:0;
+  padding:17px 24px 16px;
+  border-color:#ffffff40;
+  background:linear-gradient(125deg,#11152b9c,#17152b99);
+  backdrop-filter:blur(9px) saturate(125%);
+  -webkit-backdrop-filter:blur(9px) saturate(125%);
+  box-shadow:0 12px 42px #08081755,inset 0 1px #ffffff12;
+}
+.scene-caption{z-index:9}
+.story-text{
+  text-shadow:0 2px 12px #080817aa;
+  margin:10px 0 12px;
+  line-height:1.88;
+}
+.choice-button{
+  background:linear-gradient(110deg,#ffffff16,#ffffff0b);
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+}
+.choice-button:hover{background:linear-gradient(110deg,#d9c4ff2b,#8ceaff19)}
+.world-stage .world-tree,.world-stage .world-mountains,.world-stage .world-ground{
+  transition:filter 1.5s ease,transform 2.5s ease,background 1.5s ease;
+}
+.world-stage.scene-starlake .world-tree{filter:brightness(.82) saturate(.85)}
+.world-stage.scene-starlake .world-mountains{animation:farMountains 18s ease-in-out infinite alternate}
+@keyframes farMountains{from{transform:translateX(-.5%) scale(1.08)}to{transform:translateX(.7%) scale(1.1)}}
+@media(max-width:700px){
+  .story-card{
+    width:calc(100% - 20px);
+    padding:13px 14px 11px;
+    min-height:0;
+    background:linear-gradient(125deg,#11152bb5,#17152bb0);
+    backdrop-filter:blur(7px) saturate(120%);
+    -webkit-backdrop-filter:blur(7px) saturate(120%);
+  }
+  .story-text{margin:8px 0 9px;line-height:1.72}
+  .choice-button{background:#ffffff13}
+}
+@media(prefers-reduced-motion:reduce){
+  .world-stage:before,.world-stage:after,.world-stage .world-stars,.world-stage .world-moon,
+  .world-stage.scene-starlake .world-ground:before,.world-stage.scene-starlake .world-mountains{
+    animation:none!important;
+  }
+}
