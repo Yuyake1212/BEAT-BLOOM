@@ -188,7 +188,7 @@ function animate(){
   renderer.render(scene,camera);
 }
 const canvas=$('skyCanvas');
-canvas?.addEventListener('click',()=>{if(!thirdPerson && canvas.requestPointerLock)canvas.requestPointerLock();});
+canvas?.addEventListener('click',()=>{if(canvas.requestPointerLock)canvas.requestPointerLock();});
 document.addEventListener('pointerlockchange',()=>{pointerLocked=document.pointerLockElement===canvas;$('skyHelp').textContent=pointerLocked?'視点操作中　ESCで解除':'画面をクリックして視点操作　ESCでマウス解除';});
 document.addEventListener('mousemove',e=>{
   if(pointerLocked){yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.25,Math.min(1.15,pitch));}
