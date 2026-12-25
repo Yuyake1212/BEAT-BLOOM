@@ -36,6 +36,25 @@ $('openSkyGame')?.addEventListener('click', () => {
 });
 $('skyBack')?.addEventListener('click', showHub);
 $('viewToggle')?.addEventListener('click', toggleView);
+$('skyFullscreen')?.addEventListener('click', toggleSkyFullscreen);
+document.addEventListener('fullscreenchange', () => {
+  const active = document.fullscreenElement === skyScreen;
+  const button = $('skyFullscreen');
+  if (button) button.textContent = active ? '全画面を終了' : '全画面';
+});
+async function toggleSkyFullscreen(){
+  try{
+    if(document.fullscreenElement){
+      await document.exitFullscreen();
+    }else if(skyScreen.requestFullscreen){
+      await skyScreen.requestFullscreen();
+    }else{
+      $('skyHelp').textContent = 'このブラウザでは全画面表示に対応していません';
+    }
+  }catch(error){
+    $('skyHelp').textContent = '全画面表示にできませんでした。ブラウザの設定をご確認ください';
+  }
+}
 
 function toggleView(){
   thirdPerson = !thirdPerson;
