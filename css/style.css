@@ -276,3 +276,14 @@
 .world-stage.scene-starlake .choice-button:hover{border-color:#c8f2ffb0;background:linear-gradient(110deg,#c5edff35,#a8baff22);box-shadow:0 0 22px #8bdcff20}
 .world-stage.scene-starlake .speaker-line{color:#c5eaff}
 @keyframes storyCardGlow{from{box-shadow:0 12px 42px #08081755,inset 0 1px #ffffff12}to{box-shadow:0 14px 48px #08081766,0 0 24px #a7caff12,inset 0 1px #ffffff20}}
+
+/* UPDATE 06 — FREE EXPLORATION */
+.exploration-panel{position:relative;z-index:11;margin:0 0 12px;padding:11px 12px;border:1px solid #b9e6ff42;border-radius:6px;background:linear-gradient(115deg,#9edfff12,#bcaeff0a)}
+.exploration-panel[hidden]{display:none}.exploration-title{margin-bottom:8px;color:#d5edff;font-size:10px;letter-spacing:.12em}
+.exploration-spots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.exploration-spot{min-height:36px;padding:7px 9px;border:1px solid #b9dcff45;border-radius:4px;background:#d6eeff0d;color:#e6f3ff;font-family:'Shippori Mincho',serif;font-size:10px;line-height:1.5;text-align:left;transition:background .2s,border-color .2s,transform .2s}
+.exploration-spot:hover:not(:disabled){transform:translateY(-2px);border-color:#d4f1ffb0;background:#a7dfff20}
+.exploration-spot.is-found{color:#b8e8d8;border-color:#9de2ca55;background:#8bd7c20d;cursor:default}
+.exploration-notice{margin:8px 0 0;color:#c6d5ec;font-size:10px;line-height:1.7;min-height:17px}
+.world-stage.scene-starlake .exploration-panel{box-shadow:0 0 22px #8bdcff10,inset 0 1px #ffffff10}
+@media(max-width:700px){.exploration-spots{grid-template-columns:1fr}.exploration-panel{padding:9px}.exploration-spot{min-height:38px}}
