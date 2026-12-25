@@ -8,6 +8,7 @@ const storyMain = $('storyMain');
 const skyScreen = $('skyGameScreen');
 let renderer, scene, camera, island, player, animationId, clock, raycaster;
 let yaw = 0, pitch = -0.12, thirdPerson = false, pointerLocked = false, loaded = false;
+let chapterTitleTimer = null;
 const keys = Object.create(null);
 const moveTouch = Object.create(null);
 const velocity = new THREE.Vector3();
@@ -15,7 +16,7 @@ const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
 let groundY = 0, hasGround = false, islandBounds = null, spawn = new THREE.Vector3();
 const maxWalkableSlope = 52;
-const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/central-island.glb?v=2';
+const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/chapter-3-island.glb?v=1';
 
 function showStory(){
   hub.hidden = true; skyScreen.hidden = true;
@@ -56,14 +57,16 @@ function startSky(){
   renderer = new THREE.WebGLRenderer({canvas:$('skyCanvas'),antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
   renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
-  renderer.shadowMap.enabled = true;
+  // The Chapter 3 island is a very dense 71 MB model. Disable realtime mesh shadows
+  // to keep browser rendering responsive on school Chromebooks and low-power devices.
+  renderer.shadowMap.enabled = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   scene.add(new THREE.HemisphereLight(0xddeaff,0x42516a,2.0));
   const sun = new THREE.DirectionalLight(0xffe6d0,3.0);
-  sun.position.set(-70,120,55); sun.castShadow = true;
+  sun.position.set(-70,120,55); sun.castShadow = false;
   sun.shadow.mapSize.set(1024,1024);
   sun.shadow.camera.left = -100; sun.shadow.camera.right = 100;
   sun.shadow.camera.top = 100; sun.shadow.camera.bottom = -100;
@@ -117,6 +120,19 @@ function findSafeSpawn(){
     else {spawn.set(0,islandBounds.max.y+2,0);hasGround=false;}
   }
 }
+function showChapterTitle(){
+  const title=$('skyChapterIntro');
+  if(!title)return;
+  if(chapterTitleTimer)clearTimeout(chapterTitleTimer);
+  title.hidden=false;
+  title.classList.remove('show');
+  void title.offsetWidth;
+  title.classList.add('show');
+  chapterTitleTimer=setTimeout(()=>{
+    title.classList.remove('show');
+    setTimeout(()=>{title.hidden=true;},900);
+  },4200);
+}
 function loadIslandModel(){
   const loader = new GLTFLoader();
   $('skyLoading').hidden=false; $('skyLoading').classList.remove('done'); $('skyError').hidden=true;
@@ -137,7 +153,7 @@ function loadIslandModel(){
     island.updateMatrixWorld(true);
     island.traverse(obj => {
       if (obj.isMesh) {
-        obj.castShadow = true; obj.receiveShadow = true;
+        obj.castShadow = false; obj.receiveShadow = false;
         if (obj.material) {
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           mats.forEach(m => { if (m.map) m.map.colorSpace = THREE.SRGBColorSpace; });
@@ -159,6 +175,7 @@ function loadIslandModel(){
     $('skyLoading').classList.add('done');
     setTimeout(()=>{ $('skyLoading').hidden=true; },750);
     startLoop();
+    showChapterTitle();
   }, xhr => {
     if (xhr.total) $('skyLoading').querySelector('b').textContent = '浮島を読み込み中 ' + Math.round(xhr.loaded/xhr.total*100) + '%';
   }, err => {
