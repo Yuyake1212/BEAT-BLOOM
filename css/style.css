@@ -287,3 +287,23 @@
 .exploration-notice{margin:8px 0 0;color:#c6d5ec;font-size:10px;line-height:1.7;min-height:17px}
 .world-stage.scene-starlake .exploration-panel{box-shadow:0 0 22px #8bdcff10,inset 0 1px #ffffff10}
 @media(max-width:700px){.exploration-spots{grid-template-columns:1fr}.exploration-panel{padding:9px}.exploration-spot{min-height:38px}}
+
+/* UPDATE 07 — LUNA COMES ALIVE */
+.luna-companion{position:absolute;z-index:9;left:clamp(14px,4vw,42px);bottom:clamp(225px,34%,300px);display:flex;align-items:center;gap:12px;max-width:min(390px,48%);pointer-events:none}
+.luna-companion[hidden]{display:none}
+.luna-orb{position:relative;flex:0 0 66px;width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 38% 30%,#fff8ff,#c9c8ff99 23%,#7b8edb55 52%,#a4e8ff08 72%);box-shadow:0 0 22px #c7d6ff88,0 0 58px #a8c6ff55;animation:lunaFloat 4.8s ease-in-out infinite}
+.luna-orb:before,.luna-orb:after{content:"";position:absolute;inset:-7px;border:1px solid #dce6ff55;border-radius:50%;transform:rotate(-28deg) scaleY(.38);animation:lunaOrbit 12s linear infinite}
+.luna-orb:after{inset:-12px;border-color:#f6dfff40;transform:rotate(48deg) scaleY(.28);animation-duration:17s;animation-direction:reverse}
+.luna-silhouette{font-size:31px;color:#fff7ff;text-shadow:0 0 14px #fff,0 0 30px #d6c6ff;animation:lunaTwinkle 3s ease-in-out infinite}
+.luna-orb i{position:absolute;width:7px;height:7px;right:1px;top:9px;border-radius:50%;background:#fff;box-shadow:0 0 13px 4px #d7e6ff}
+.luna-words{padding:10px 13px;border:1px solid #d8dfff45;border-radius:7px;background:linear-gradient(120deg,#111a35a8,#29204485);backdrop-filter:blur(9px);box-shadow:0 8px 28px #070b1c44}
+.luna-name{font:600 8px "DM Sans",sans-serif;letter-spacing:.24em;color:#d9d5ff}
+.luna-words p{margin:4px 0 0;color:#f0edff;font:12px/1.8 "Shippori Mincho",serif}
+.luna-enter{animation:lunaAppear .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lunaFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes lunaOrbit{to{rotate:360deg}}
+@keyframes lunaTwinkle{0%,100%{opacity:.75;scale:.94}50%{opacity:1;scale:1.08}}
+@keyframes lunaAppear{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+.world-stage.scene-starlake .luna-orb{box-shadow:0 0 26px #b5e7ff99,0 0 70px #9dcaff66}
+@media(max-width:700px){.luna-companion{left:14px;bottom:auto;top:56px;max-width:calc(100% - 28px);gap:9px}.luna-orb{flex-basis:48px;width:48px;height:48px}.luna-silhouette{font-size:24px}.luna-words{padding:7px 10px}.luna-words p{font-size:10px;line-height:1.6}}
+@media(prefers-reduced-motion:reduce){.luna-orb,.luna-orb:before,.luna-orb:after,.luna-silhouette{animation:none!important}}
