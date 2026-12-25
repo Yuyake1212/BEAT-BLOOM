@@ -9,6 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BEAT BLOOM">
+  <link rel="apple-touch-icon" href="icon.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -36,6 +41,10 @@
         <div class="world-tree"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="world-ground"></div><div class="world-glow"></div><div class="world-petals" id="worldPetals"></div>
         <div class="scene-caption" id="sceneCaption">THE MEMORY GARDEN</div>
+        <aside class="luna-companion" id="lunaCompanion" aria-live="polite" hidden>
+          <div class="luna-orb" aria-hidden="true"><span class="luna-silhouette">✧</span><i></i></div>
+          <div class="luna-words"><span class="luna-name">LUNA</span><p id="lunaLine"></p></div>
+        </aside>
         <div class="story-card">
           <div class="speaker-line"><span class="speaker-symbol">✧</span><span id="speakerName">語り</span><span class="speaker-rule"></span></div>
           <div class="story-text" id="storyText" aria-live="polite"></div>
