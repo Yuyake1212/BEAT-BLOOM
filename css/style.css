@@ -364,3 +364,14 @@
 .sky-bottom{max-width:1300px;margin:12px auto 0;display:flex;justify-content:space-between;color:#8993b2;font-size:9px;letter-spacing:.08em}
 @media(max-width:760px){.arcade-hub{padding:38px 5% 25px}.hub-header{margin-bottom:40px}.hub-games{grid-template-columns:1fr;gap:13px}.hub-card-art{height:180px}.hub-card-copy{padding:16px 18px}.hub-card-copy b{font-size:19px}.hub-footer{font-size:7px;gap:10px}.sky-game-screen{padding:10px 3% 16px}.sky-viewport{height:calc(100svh - 190px);min-height:400px}.sky-mobile-controls{display:flex}.sky-help{bottom:112px;font-size:8px}.sky-bottom{font-size:8px}.sky-bottom span:last-child{display:none}.sky-topbar b{font-size:14px}.sky-back,.sky-view-toggle{padding:9px 11px;font-size:9px}}
 @media(prefers-reduced-motion:reduce){.hub-card-art:before,.art-flower,.sky-art-island,.loading-orb{animation:none!important}}
+
+
+/* Chapter 03 arrival title */
+.sky-chapter-intro[hidden]{display:none}
+.sky-chapter-intro{position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;text-align:center;background:radial-gradient(ellipse at 50% 52%,#c8d9ff22,transparent 58%),linear-gradient(180deg,#08132a55,#10172b22);backdrop-filter:blur(2px);opacity:0;pointer-events:none}
+.sky-chapter-intro.show{animation:chapterArrival 5.1s ease both}
+.sky-chapter-intro span{font:700 9px "DM Sans",sans-serif;letter-spacing:.32em;color:#e0d8ff;text-shadow:0 0 18px #c6baff}
+.sky-chapter-intro b{font:500 clamp(24px,4.4vw,48px) "Shippori Mincho",serif;letter-spacing:.12em;color:#fff;text-shadow:0 4px 35px #b8d2ff99}
+.sky-chapter-intro small{font:8px "DM Sans",sans-serif;letter-spacing:.38em;color:#d7e7ffb8}
+@keyframes chapterArrival{0%{opacity:0;transform:scale(1.025);filter:blur(8px)}16%,72%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:scale(.99);filter:blur(3px)}}
+@media(prefers-reduced-motion:reduce){.sky-chapter-intro.show{animation:none;opacity:1}}
