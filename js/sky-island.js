@@ -16,7 +16,7 @@ const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
 let groundY = 0, hasGround = false, islandBounds = null, spawn = new THREE.Vector3();
 const maxWalkableSlope = 52;
-const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/central-island.glb?v=2';
+const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/chapter-3-island.glb?v=1';
 
 function showStory(){
   hub.hidden = true; skyScreen.hidden = true;
