@@ -206,6 +206,17 @@ function loadTreeModel(){
   loader.load(modelUrl, (gltf) => {
     treeModel = gltf.scene;
     treeModel.name = 'Sky Island Tree';
+    // Many lightweight tree assets use flat, single-sided leaf planes.
+    // Make both faces visible so foliage does not disappear when viewed
+    // from the opposite side, and disable unreliable bounds culling.
+    treeModel.traverse((object) => {
+      if (!object.isMesh) return;
+      object.frustumCulled = false;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach((material) => {
+        if (material) material.side = THREE.DoubleSide;
+      });
+    });
     treeModel.updateMatrixWorld(true);
     const initialBounds = new THREE.Box3().setFromObject(treeModel);
     const initialSize = initialBounds.getSize(new THREE.Vector3());
