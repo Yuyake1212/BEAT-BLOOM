@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const titleAudio = $('#titleAudio');
 let muted = false;
-let state = { node:'wake', memories:[], trust:0, courage:0, choices:[], ending:null };
+let state = { node:'wake', memories:[], trust:0, courage:0, choices:[], explored:[], ending:null };
 const memoryData = {
  flower:{title:'色のない花びら',text:'触れた瞬間、誰かの「また会おう」という声が聞こえた。花びらの奥には、あたたかな光が残っている。'},
  feather:{title:'風の案内人',text:'小さな羽根。風に乗って、遠くの誰かのもとへ帰ろうとしているようだ。'},
@@ -11,7 +11,7 @@ const memoryData = {
  lantern:{title:'帰る場所の灯り',text:'小さなランタンに残っていた、帰る場所を忘れないための記憶。'},
  echo:{title:'水鏡に響く声',text:'湖の奥から聞こえた、ルナに向けられた懐かしい約束の声。'},
  constellation:{title:'星の並びの記録',text:'水鏡に浮かんだ星々を結んだ記録。湖上の祠へ続く道を示している。'},
- promise:{title:'星の下の約束',text:'ルナがかつて誰かと交わした、大切な約束の記憶。'}
+ promise:{title:'星の下の約束',text:'ルナがかつて誰かと交わした、大切な約束の記憶。'}, cottage:{title:'湖畔の忘れられた小屋',text:'小屋の壁に残された小さな星の印。誰かが毎晩、ここから湖を眺めていたようだ。'}, waterseal:{title:'水面に眠る紋章',text:'湖底に沈んだ紋章のかけら。ランタンの光を受けると、祠へ続く隠し道が一瞬だけ浮かび上がった。'}, oldnote:{title:'古い観測記録',text:'星の並びを記した古い紙片。三つの星の謎を解くための手がかりが描かれている。'}
 };
 const scenes = {
  wake:{speaker:'語り',caption:'THE MEMORY GARDEN',location:'記憶の庭 ・ はじまりの場所',style:'meadow',text:'目を開けると、そこは見知らぬ庭だった。\n空には大きな月。風に揺れる草花は、どれも色を失っている。\n\n遠くから、誰かが奏でるような音楽が聞こえた。',choices:[{label:'足元に咲く、小さな花に触れてみる',next:'flower',memory:'flower',effect:{courage:1}},{label:'音楽が聞こえる方へ歩き出す',next:'voice',effect:{trust:1}}]},
@@ -44,6 +44,37 @@ const chapterOneNodes = ['wake','flower','voice','ask','crossroad','creature','r
 const chapterTwoNodes = ['c2_arrival','c2_lantern','c2_luna','c2_mirror','c2_echo','c2_riddle1','c2_riddle1_wrong','c2_riddle2','c2_riddle2_wrong','c2_riddle3','c2_riddle3_wrong','c2_bridge','c2_shrine','c2_memory','c2_finale'];
 const nodeOrder = [...chapterOneNodes,...chapterTwoNodes];
 function addMemory(id){if(id&&!state.memories.includes(id))state.memories.push(id);updateMemoryCount();}
+const explorationSpots={
+ c2_arrival:[
+  {id:'cottage',label:'湖畔の小屋を調べる',detail:'扉は開かない。窓辺に、星の形をした古い観測記録が挟まっていた。',memory:'cottage'},
+  {id:'waterseal',label:'水面に浮かぶ光を調べる',detail:'水面の奥に紋章が見えた。ランタンの光に反応して、湖底に道があることを告げている。',memory:'waterseal'},
+  {id:'oldnote',label:'苔むした石碑を読む',detail:'石碑には「高き星、青き星、最後に強き星」と刻まれている。星の試練のヒントになりそうだ。',memory:'oldnote'}
+ ],
+ c2_mirror:[{id:'mirrortrace',label:'水鏡の縁を調べる',detail:'水面の縁に、ルナと誰かの手形が並んで残っていた。',memory:'echo'}]
+};
+function exploreSpot(spot){
+ state.explored=state.explored||[];
+ if(state.explored.includes(spot.id))return;
+ state.explored.push(spot.id);addMemory(spot.memory);
+ const note=$('#explorationNotice');if(note)note.textContent=spot.detail;
+ renderExploration();
+}
+function renderExploration(){
+ const root=$('#explorationPanel');if(!root)return;
+ root.innerHTML='';
+ const spots=explorationSpots[state.node];
+ if(!spots){root.hidden=true;return;}
+ root.hidden=false;
+ const title=document.createElement('div');title.className='exploration-title';title.textContent='✧ 周囲を自由に調べる';root.appendChild(title);
+ const list=document.createElement('div');list.className='exploration-spots';
+ spots.forEach(spot=>{
+  const done=(state.explored||[]).includes(spot.id);
+  const b=document.createElement('button');b.type='button';b.className='exploration-spot'+(done?' is-found':'');b.textContent=(done?'✓ ':'✧ ')+spot.label;b.disabled=done;b.addEventListener('click',()=>exploreSpot(spot));list.appendChild(b);
+ });
+ root.appendChild(list);
+ const notice=document.createElement('p');notice.id='explorationNotice';notice.className='exploration-notice';notice.textContent='気になる場所を選んで調べてみよう。';root.appendChild(notice);
+}
+
 function updateMemoryCount(){$('#memoryCount').textContent=state.memories.length;}
 function makePetals(){const root=$('#worldPetals');root.innerHTML='';for(let i=0;i<22;i++){const p=document.createElement('i');p.className='petal';p.style.left=(Math.random()*100)+'%';p.style.setProperty('--fall',(9+Math.random()*9)+'s');p.style.setProperty('--delay',(-Math.random()*17)+'s');p.style.setProperty('--drift',((Math.random()-.5)*230)+'px');p.style.opacity=(.25+Math.random()*.5).toString();root.appendChild(p);}}
 function progress(){const isTwo=state.node.startsWith('c2_');const list=isTwo?chapterTwoNodes:chapterOneNodes;const index=Math.max(0,list.indexOf(state.node));$('#storyProgress').style.width=(index/(list.length-1)*100)+'%';const kicker=$('#chapterKicker');if(kicker)kicker.innerHTML=isTwo?'STORY <span>・</span> CHAPTER 02':'PROLOGUE <span>・</span> CHAPTER 01';$('#chapterName').textContent=isTwo?'星降る水鏡':'色を失くした庭';}
@@ -63,7 +94,7 @@ function render(){
  $('#speakerName').textContent=scene.speaker;$('#sceneCaption').textContent=scene.caption;$('#chapterLocation').textContent=scene.location;
  const worldNotes=[];if(state.memories.includes('flower'))worldNotes.push('花に色が戻った');if(state.memories.includes('song'))worldNotes.push('川が光を取り戻した');if(state.memories.includes('star'))worldNotes.push('星が空に戻った');
  if(worldNotes.length)$('#chapterLocation').textContent+=' ・ '+worldNotes.join(' / ');
- $('#storyText').textContent=scene.text;$('#storyChoices').innerHTML='';
+ $('#storyText').textContent=scene.text;$('#storyChoices').innerHTML='';renderExploration();
  $('#continueBtn').classList.remove('visible');
  if(scene.ending){
    const isTwo=state.node==='c2_finale';
@@ -83,9 +114,9 @@ function render(){
  progress();updateMemoryCount();
 }
 function choose(choice){if(choice.memory)addMemory(choice.memory);if(choice.effect){state.trust+=choice.effect.trust||0;state.courage+=choice.effect.courage||0;}state.choices.push({from:state.node,to:choice.next,label:choice.label});state.node=choice.next;render();}
-function restart(){state={node:'wake',memories:[],trust:0,courage:0,choices:[],ending:null};switchMusic('chapter1');render();closeModal($('#journalModal'));}
+function restart(){state={node:'wake',memories:[],trust:0,courage:0,choices:[],explored:[],ending:null};switchMusic('chapter1');render();closeModal($('#journalModal'));}
 function save(){try{localStorage.setItem('beatBloomStorySave',JSON.stringify(state));$('#saveModal').classList.add('open');$('#saveModal').setAttribute('aria-hidden','false');}catch(e){alert('このブラウザでは保存できませんでした。');}}
-function load(){try{const raw=localStorage.getItem('beatBloomStorySave');if(!raw)return false;const parsed=JSON.parse(raw);if(!parsed||!scenes[parsed.node]||!Array.isArray(parsed.memories))return false;state=parsed;return true;}catch(e){return false;}}
+function load(){try{const raw=localStorage.getItem('beatBloomStorySave');if(!raw)return false;const parsed=JSON.parse(raw);if(!parsed||!scenes[parsed.node]||!Array.isArray(parsed.memories))return false;state=parsed;state.explored=Array.isArray(state.explored)?state.explored:[];return true;}catch(e){return false;}}
 function openJournal(){const list=$('#memoryList');list.innerHTML='';if(!state.memories.length){const empty=document.createElement('div');empty.className='memory-empty';empty.textContent='まだ記憶は見つかっていない。世界を探索してみよう。';list.appendChild(empty);}else{state.memories.forEach(id=>{const m=memoryData[id];if(!m)return;const item=document.createElement('article');item.className='memory-entry';const title=document.createElement('b');title.textContent='✧ '+m.title;const desc=document.createElement('p');desc.textContent=m.text;item.append(title,desc);list.appendChild(item);});}$('#journalHint').textContent='見つけた記憶：'+state.memories.length+' / '+Object.keys(memoryData).length;$('#journalModal').classList.add('open');$('#journalModal').setAttribute('aria-hidden','false');}
 function closeModal(el){el.classList.remove('open');el.setAttribute('aria-hidden','true');}
 $('#journalBtn').onclick=openJournal;$('#closeJournal').onclick=()=>closeModal($('#journalModal'));$('#journalContinue').onclick=()=>closeModal($('#journalModal'));
@@ -112,7 +143,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape' && $('#introScreen')){e.preventDefault();leaveIntro(true);}
 });
-if(!load())state={node:'wake',memories:[],trust:0,courage:0,choices:[],ending:null};
+if(!load())state={node:'wake',memories:[],trust:0,courage:0,choices:[],explored:[],ending:null};
 makePetals();render();
 const canvas=$('#ambient'),ctx=canvas.getContext('2d');let particles=[];
 function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);particles=Array.from({length:Math.min(65,Math.floor(innerWidth/18))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.7+.3,v:Math.random()*.22+.04,a:Math.random()*.5+.12}));}
