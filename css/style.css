@@ -267,3 +267,12 @@
 @keyframes cinemaNearDrift{from{translate:.3% 0}to{translate:-.5% -1.2%}}
 @media(max-width:600px){.intro-skip{right:16px;bottom:max(18px,env(safe-area-inset-bottom));padding:11px 14px;font-size:9px}}
 @media(prefers-reduced-motion:reduce){.world-stage .world-sky,.world-stage .world-moon,.world-stage .mountain-back,.world-stage .mountain-front{animation:none!important}}
+
+
+/* UPDATE 05 — THE STAR TRIAL: PLAYABLE CONSTELLATION PUZZLE */
+.world-stage:has(.story-text) .story-card{animation:storyCardGlow 7s ease-in-out infinite alternate}
+.world-stage.scene-starlake .story-card{border-color:#b8e8ff55;box-shadow:0 14px 48px #06152c88,0 0 28px #7bcfff12,inset 0 1px #ffffff20}
+.world-stage.scene-starlake .choice-button{border-color:#a9dfff40;background:linear-gradient(110deg,#d7f3ff17,#8eafff0c)}
+.world-stage.scene-starlake .choice-button:hover{border-color:#c8f2ffb0;background:linear-gradient(110deg,#c5edff35,#a8baff22);box-shadow:0 0 22px #8bdcff20}
+.world-stage.scene-starlake .speaker-line{color:#c5eaff}
+@keyframes storyCardGlow{from{box-shadow:0 12px 42px #08081755,inset 0 1px #ffffff12}to{box-shadow:0 14px 48px #08081766,0 0 24px #a7caff12,inset 0 1px #ffffff20}}
