@@ -14,6 +14,7 @@ const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
 let groundY = 0, hasGround = false, islandBounds = null, spawn = new THREE.Vector3();
+const maxWalkableSlope = 38;
 const MODEL_URL = 'https://yuyake1212.github.io/BEAT-BLOOM/assets/models/central-island.glb?v=2';
 
 function showStory(){
@@ -73,6 +74,50 @@ function startSky(){
   clock = new THREE.Clock();
   loadIslandModel();
 }
+function getGroundInfo(x,z,fromY= islandBounds?.max.y + 30 || 300){
+  if(!island || !raycaster) return null;
+  raycaster.set(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0));
+  const hits=raycaster.intersectObject(island,true);
+  if(!hits.length) return null;
+  const hit=hits[0];
+  const normal=hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0,1,0);
+  if(normal.y<0) normal.negate();
+  const slope=Math.acos(THREE.MathUtils.clamp(normal.y,-1,1))*180/Math.PI;
+  return {y:hit.point.y,slope,point:hit.point.clone()};
+}
+function findSafeSpawn(){
+  const minX=islandBounds.min.x+8, maxX=islandBounds.max.x-8;
+  const minZ=islandBounds.min.z+8, maxZ=islandBounds.max.z-8;
+  const nx=23, nz=23, stepX=(maxX-minX)/(nx-1), stepZ=(maxZ-minZ)/(nz-1);
+  const candidates=[];
+  for(let ix=1;ix<nx-1;ix++) for(let iz=1;iz<nz-1;iz++){
+    const x=minX+ix*stepX, z=minZ+iz*stepZ;
+    const center=getGroundInfo(x,z,islandBounds.max.y+35);
+    if(!center || center.slope>27 || center.y>islandBounds.max.y-3.5) continue;
+    const d=Math.min(stepX,stepZ)*0.48;
+    const neighbors=[
+      getGroundInfo(x-d,z,islandBounds.max.y+35),
+      getGroundInfo(x+d,z,islandBounds.max.y+35),
+      getGroundInfo(x,z-d,islandBounds.max.y+35),
+      getGroundInfo(x,z+d,islandBounds.max.y+35)
+    ];
+    if(neighbors.some(n=>!n || n.slope>32 || Math.abs(n.y-center.y)>1.35)) continue;
+    const flatness=neighbors.reduce((sum,n)=>sum+Math.abs(n.y-center.y),0);
+    const centerDistance=Math.hypot(x,z);
+    const score=flatness*4+centerDistance*0.018+Math.max(0,(islandBounds.max.y-12)-center.y)*0.002;
+    candidates.push({x,z,y:center.y,score});
+  }
+  candidates.sort((a,b)=>a.score-b.score);
+  if(candidates.length){
+    const p=candidates[0];
+    spawn.set(p.x,p.y+1.8,p.z);
+    groundY=p.y;hasGround=true;
+  }else{
+    const x=0,z=0,hit=getGroundInfo(x,z,islandBounds.max.y+35);
+    if(hit && hit.slope<=35){spawn.set(x,hit.y+1.8,z);groundY=hit.y;hasGround=true;}
+    else {spawn.set(0,islandBounds.max.y+2,0);hasGround=false;}
+  }
+}
 function loadIslandModel(){
   const loader = new GLTFLoader();
   $('skyLoading').hidden=false; $('skyLoading').classList.remove('done'); $('skyError').hidden=true;
@@ -102,9 +147,9 @@ function loadIslandModel(){
     });
     scene.add(island);
     islandBounds = new THREE.Box3().setFromObject(island);
-    const sz = islandBounds.getSize(new THREE.Vector3());
-    spawn.set(sz.x * 0.12, islandBounds.max.y + 8, sz.z * 0.12);
-    raycastGround(spawn.x,spawn.z,spawn.y);
+    findSafeSpawn();
+    if(player) scene.remove(player);
+    velocity.set(0,0,0);
     player = new THREE.Group();
     const bodyMat = new THREE.MeshStandardMaterial({color:0x8e9dce,roughness:.5,metalness:.12});
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(.38,1.0,5,10),bodyMat);
@@ -146,11 +191,9 @@ function addSkyDecor(){
   }
 }
 function raycastGround(x,z,fromY){
-  if(!island)return;
-  raycaster.set(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0));
-  const hits=raycaster.intersectObject(island,true);
-  if(hits.length) { hasGround=true; groundY=hits[0].point.y; spawn.y=groundY+1.75; }
-  else { hasGround=false; }
+  const hit=getGroundInfo(x,z,fromY);
+  if(hit){hasGround=true;groundY=hit.y;return hit;}
+  hasGround=false;return null;
 }
 function updateCamera(dt){
   if(!player)return;
@@ -174,18 +217,24 @@ function animate(){
   if(player && island){
     const forward=(keys.KeyW||keys.ArrowUp||moveTouch.forward?1:0)-(keys.KeyS||keys.ArrowDown||moveTouch.back?1:0);
     const side=(keys.KeyD||keys.ArrowRight||moveTouch.right?1:0)-(keys.KeyA||keys.ArrowLeft||moveTouch.left?1:0);
-    direction.set(side,0,forward);
+    direction.set(side,0,-forward);
     if(direction.lengthSq()>0)direction.normalize();
     const speed=(keys.ShiftLeft||keys.ShiftRight?10:6)*dt;
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     const dx=(direction.x*cos+direction.z*sin)*speed;
     const dz=(-direction.x*sin+direction.z*cos)*speed;
-    player.position.x+=dx; player.position.z+=dz;
+    if(dx||dz){
+      const nextX=player.position.x+dx, nextZ=player.position.z+dz;
+      const nextGround=getGroundInfo(nextX,nextZ,player.position.y+5);
+      const maxStep=1.05, maxSlope=38;
+      if(!nextGround || (nextGround.slope<=maxSlope && nextGround.y<=player.position.y-1.72+maxStep)){
+        player.position.x=nextX;player.position.z=nextZ;
+      }
+    }
     if((keys.Space||moveTouch.jump) && hasGround && Math.abs(velocity.y)<.01 && player.position.y<=groundY+1.78)velocity.y=8.5;
     velocity.y-=22*dt; player.position.y+=velocity.y*dt;
-    const before=groundY;
-    raycastGround(player.position.x,player.position.z,player.position.y+3);
-    if(hasGround && player.position.y<=groundY+1.72){player.position.y=groundY+1.72;velocity.y=0;}
+    const groundHit=raycastGround(player.position.x,player.position.z,player.position.y+4);
+    if(groundHit && groundHit.slope<=maxWalkableSlope && player.position.y<=groundY+1.72){player.position.y=groundY+1.72;velocity.y=0;}
     if(!Number.isFinite(player.position.y)||player.position.y<islandBounds.min.y-30){
       player.position.copy(spawn);velocity.set(0,0,0);
     }
