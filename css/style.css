@@ -375,3 +375,56 @@
 .sky-chapter-intro small{font:8px "DM Sans",sans-serif;letter-spacing:.38em;color:#d7e7ffb8}
 @keyframes chapterArrival{0%{opacity:0;transform:scale(1.025);filter:blur(8px)}16%,72%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:scale(.99);filter:blur(3px)}}
 @media(prefers-reduced-motion:reduce){.sky-chapter-intro.show{animation:none;opacity:1}}
+
+
+/* UPDATE 07 — KEEP STORY SCENERY VISIBLE DURING NARRATION & CHOICES */
+.world-stage{
+  background:#15172d;
+}
+.world-stage:before{
+  z-index:1;
+  opacity:.72;
+}
+.world-stage:after{
+  z-index:2;
+  background:
+    linear-gradient(180deg,#070b1b08 0%,transparent 42%,#070b1b16 100%),
+    radial-gradient(ellipse at 50% 100%,transparent 42%,#070b1b20 100%);
+}
+.world-stage .story-card{
+  z-index:10;
+  background:linear-gradient(125deg,#10152b80,#17152b78);
+  border-color:#ffffff55;
+  backdrop-filter:blur(4px) saturate(112%);
+  -webkit-backdrop-filter:blur(4px) saturate(112%);
+  box-shadow:0 12px 38px #08081742,inset 0 1px #ffffff18;
+}
+.world-stage .story-text{
+  text-shadow:0 2px 12px #080817dd,0 0 3px #080817aa;
+}
+.world-stage .choice-button{
+  background:linear-gradient(110deg,#11152b70,#17152b58);
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+  border-color:#ffffff45;
+  text-shadow:0 1px 8px #080817aa;
+}
+.world-stage .choice-button:hover{
+  background:linear-gradient(110deg,#c49be536,#a8baff25);
+}
+.world-stage .scene-caption,
+.world-stage .luna-companion{
+  z-index:8;
+}
+@media(max-width:700px){
+  .world-stage .story-card{
+    max-height:54%;
+    overflow-y:auto;
+    background:linear-gradient(125deg,#10152b8a,#17152b82);
+    backdrop-filter:blur(3px) saturate(110%);
+    -webkit-backdrop-filter:blur(3px) saturate(110%);
+  }
+  .world-stage .choice-button{
+    background:#11152b78;
+  }
+}
