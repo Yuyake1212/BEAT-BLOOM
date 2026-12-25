@@ -13,7 +13,7 @@ const moveTouch = Object.create(null);
 const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const up = new THREE.Vector3(0,1,0);
-let groundY = 0, islandBounds = null, spawn = new THREE.Vector3();
+let groundY = 0, hasGround = false, islandBounds = null, spawn = new THREE.Vector3();
 const MODEL_URL = '../assets/models/central-island.glb';
 
 function showStory(){
@@ -173,11 +173,11 @@ function animate(){
     const dx=(direction.x*cos+direction.z*sin)*speed;
     const dz=(-direction.x*sin+direction.z*cos)*speed;
     player.position.x+=dx; player.position.z+=dz;
-    if((keys.Space||moveTouch.jump) && Math.abs(velocity.y)<.01 && player.position.y<=groundY+1.78)velocity.y=8.5;
+    if((keys.Space||moveTouch.jump) && hasGround && Math.abs(velocity.y)<.01 && player.position.y<=groundY+1.78)velocity.y=8.5;
     velocity.y-=22*dt; player.position.y+=velocity.y*dt;
     const before=groundY;
     raycastGround(player.position.x,player.position.z,player.position.y+3);
-    if(player.position.y<=groundY+1.72){player.position.y=groundY+1.72;velocity.y=0;}
+    if(hasGround && player.position.y<=groundY+1.72){player.position.y=groundY+1.72;velocity.y=0;}
     if(!Number.isFinite(player.position.y)||player.position.y<islandBounds.min.y-30){
       player.position.copy(spawn);velocity.set(0,0,0);
     }
