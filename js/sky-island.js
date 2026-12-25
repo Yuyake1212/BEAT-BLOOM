@@ -195,6 +195,21 @@ function raycastGround(x,z,fromY){
   if(hit){hasGround=true;groundY=hit.y;return hit;}
   hasGround=false;return null;
 }
+function blockedByWall(dx,dz){
+  const length=Math.hypot(dx,dz);
+  if(!length || !player)return false;
+  const dir=new THREE.Vector3(dx/length,0,dz/length);
+  for(const height of [0.55,1.25]){
+    raycaster.set(player.position.clone().add(new THREE.Vector3(0,height,0)),dir);
+    raycaster.far=0.72;
+    if(raycaster.intersectObject(island,true).some(hit=>Math.abs(hit.face?.normal.y||0)<0.65)) {
+      raycaster.far=Infinity;
+      return true;
+    }
+  }
+  raycaster.far=Infinity;
+  return false;
+}
 function updateCamera(dt){
   if(!player)return;
   const eye=player.position.clone().add(new THREE.Vector3(0,1.55,0));
@@ -226,8 +241,9 @@ function animate(){
     if(dx||dz){
       const nextX=player.position.x+dx, nextZ=player.position.z+dz;
       const nextGround=getGroundInfo(nextX,nextZ,player.position.y+5);
-      const maxStep=1.05, maxSlope=38;
-      if(!nextGround || (nextGround.slope<=maxSlope && nextGround.y<=player.position.y-1.72+maxStep)){
+      const maxStep=1.05, maxSlope=maxWalkableSlope;
+      const wallBlocked=blockedByWall(dx,dz);
+      if(!wallBlocked && (!nextGround || (nextGround.slope<=maxSlope && nextGround.y<=player.position.y-1.72+maxStep))){
         player.position.x=nextX;player.position.z=nextZ;
       }
     }
