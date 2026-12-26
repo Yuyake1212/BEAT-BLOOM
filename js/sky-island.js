@@ -190,6 +190,7 @@ function buildIsland(){
   }
   scene.add(island);island.updateMatrixWorld(true);islandBounds=new THREE.Box3().setFromObject(island);findSafeSpawn();
   loadTreeModel();
+  loadEnvironmentModels();
   if(player)scene.remove(player);velocity.set(0,0,0);player=new THREE.Group();
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1,5,10),new THREE.MeshStandardMaterial({color:0x8e9dce,roughness:.5,metalness:.12}));
   body.position.y=.95;player.add(body);
@@ -243,6 +244,89 @@ function loadTreeModel(){
     $('skyHelp').textContent = '木の読み込みに失敗しました。ファイル形式を確認してください';
   });
 }
+
+let environmentLoading = false;
+function loadEnvironmentModels(){
+  if(environmentLoading || !scene || !island) return;
+  environmentLoading = true;
+  const loader = new GLTFLoader();
+  const specs = [
+    {file:'Trees by Quaternius - etFGNvsiFv.glb', type:'tree', count:4, size:9},
+    {file:'Flowers by Quaternius - NBUxHir6FJ.glb', type:'flower', count:18, size:2.1},
+    {file:'Grass by Quaternius - UGTOzcO3P2.glb', type:'grass', count:26, size:1.7},
+    {file:'Rocks by Quaternius - gYhoEOKItJ.glb', type:'rock', count:12, size:3.2},
+    {file:'Rock Path Round Small by Quaternius - QnRnpe7dd0.glb', type:'path', count:14, size:2.2}
+  ];
+  const random=(min,max)=>min+Math.random()*(max-min);
+  const findSpot=(minRadius,maxRadius)=>{
+    for(let attempt=0;attempt<35;attempt++){
+      const a=random(0,Math.PI*2),r=random(minRadius,maxRadius);
+      const x=Math.cos(a)*r,z=Math.sin(a)*r;
+      const ground=getGroundInfo(x,z,islandBounds.max.y+35);
+      if(ground && ground.slope<25 && Math.hypot(x-24,z+18)>9) return {x,z,y:ground.y};
+    }
+    return null;
+  };
+  const placeClone=(source,size,x,z,y)=>{
+    const item=source.clone(true);
+    item.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
+    item.updateMatrixWorld(true);
+    const before=new THREE.Box3().setFromObject(item);
+    const dims=before.getSize(new THREE.Vector3());
+    const maxDim=Math.max(dims.x,dims.y,dims.z)||1;
+    item.scale.multiplyScalar(size/maxDim);
+    item.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(item);
+    const center=bounds.getCenter(new THREE.Vector3());
+    item.position.x-=center.x;
+    item.position.z-=center.z;
+    item.position.y+=y-bounds.min.y;
+    item.position.x+=x;
+    item.position.z+=z;
+    scene.add(item);
+  };
+  const tasks=specs.map(async spec=>{
+    try{
+      const url=new URL('../assets/models/'+encodeURIComponent(spec.file),import.meta.url).href;
+      const gltf=await loader.loadAsync(url);
+      const source=gltf.scene;
+      source.traverse(o=>{
+        if(!o.isMesh)return;
+        o.frustumCulled=false;
+        const mats=Array.isArray(o.material)?o.material:[o.material];
+        mats.forEach(m=>{if(m)m.side=THREE.DoubleSide;});
+      });
+      if(spec.type==='path'){
+        const start=spawn.clone(),finish=new THREE.Vector3(24,0,-18);
+        for(let i=0;i<spec.count;i++){
+          const t=(i+1)/(spec.count+1);
+          const x=THREE.MathUtils.lerp(start.x,finish.x,t)+Math.sin(t*Math.PI)*3;
+          const z=THREE.MathUtils.lerp(start.z,finish.z,t)+Math.sin(t*Math.PI*2)*2;
+          const g=getGroundInfo(x,z,islandBounds.max.y+35);
+          if(g && g.slope<30)placeClone(source,spec.size,x,z,g.y+.025);
+        }
+      }else{
+        for(let i=0;i<spec.count;i++){
+          const spot=spec.type==='tree'?findSpot(34,62):
+            spec.type==='rock'?findSpot(22,64):
+            findSpot(spec.type==='grass'?8:12,spec.type==='grass'?60:48);
+          if(!spot)continue;
+          const scale=spec.type==='tree'?random(.78,1.18):
+            spec.type==='flower'?random(.75,1.3):
+            spec.type==='grass'?random(.8,1.25):random(.7,1.35);
+          placeClone(source,spec.size*scale,spot.x,spot.z,spot.y);
+        }
+      }
+    }catch(error){
+      console.warn('Environment model skipped:',spec.file,error);
+    }
+  });
+  Promise.all(tasks).then(()=>{
+    environmentLoading=false;
+    if($('skyHelp'))$('skyHelp').textContent='島の自然が芽吹きました　WASDで探索';
+  });
+}
+
 $('skyRetry')?.addEventListener('click',()=>{if(!renderer){loaded=false;startSky();}else buildIsland();});
 function addSkyDecor(){
   const stars = new THREE.Group();
