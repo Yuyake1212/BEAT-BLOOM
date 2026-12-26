@@ -190,6 +190,7 @@ function buildIsland(){
   }
   scene.add(island);island.updateMatrixWorld(true);islandBounds=new THREE.Box3().setFromObject(island);findSafeSpawn();
   loadTreeModel();
+  loadEnvironmentPacks();
   loadEnvironmentModels();
   if(player)scene.remove(player);velocity.set(0,0,0);player=new THREE.Group();
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1,5,10),new THREE.MeshStandardMaterial({color:0x8e9dce,roughness:.5,metalness:.12}));
@@ -325,6 +326,89 @@ function loadEnvironmentModels(){
     environmentLoading=false;
     if($('skyHelp'))$('skyHelp').textContent='島の自然が芽吹きました　WASDで探索';
   });
+}
+
+
+const environmentPacks = [
+  {
+    name: 'Trees',
+    file: 'Trees%20by%20Quaternius%20-%20etFGNvsiFv.glb',
+    size: 22,
+    places: [[-34,-22],[43,-31],[2,42]]
+  },
+  {
+    name: 'Flowers',
+    file: 'Flowers%20by%20Quaternius%20-%20NBUxHir6FJ.glb',
+    size: 13,
+    places: [[-24,-12],[-12,-34],[8,-39],[39,-7],[31,28],[-35,24],[4,16]]
+  },
+  {
+    name: 'Grass',
+    file: 'Grass%20by%20Quaternius%20-%20UGTOzcO3P2.glb',
+    size: 17,
+    places: [[-43,-2],[-20,38],[22,39],[48,8],[2,-49]]
+  },
+  {
+    name: 'Rocks',
+    file: 'Rocks%20by%20Quaternius%20-%20gYhoEOKItJ.glb',
+    size: 12,
+    places: [[-48,-27],[-43,31],[48,30],[51,-19]]
+  },
+  {
+    name: 'Stone Path',
+    file: 'Rock%20Path%20Round%20Small%20by%20Quaternius%20-%20QnRnpe7dd0.glb',
+    size: 4.2,
+    places: [[7,-7],[10,-9],[13,-11],[16,-13],[19,-15],[22,-17]]
+  }
+];
+const loadedEnvironmentPacks = new Set();
+
+function loadEnvironmentPacks(){
+  const loader = new GLTFLoader();
+  for(const pack of environmentPacks){
+    if(loadedEnvironmentPacks.has(pack.name)) continue;
+    loadedEnvironmentPacks.add(pack.name);
+    const url = new URL('../assets/models/' + pack.file, import.meta.url).href;
+    loader.load(url, (gltf) => {
+      const source = gltf.scene;
+      source.updateMatrixWorld(true);
+      const sourceBounds = new THREE.Box3().setFromObject(source);
+      const sourceSize = sourceBounds.getSize(new THREE.Vector3());
+      const horizontalSize = Math.max(sourceSize.x, sourceSize.z, sourceSize.y * 0.65);
+      if(!Number.isFinite(horizontalSize) || horizontalSize < 0.001) return;
+      const scale = pack.size / horizontalSize;
+      for(let i=0;i<pack.places.length;i++){
+        const [x,z] = pack.places[i];
+        const ground = getGroundInfo(x,z,islandBounds.max.y+40);
+        if(!ground) continue;
+        const instance = source.clone(true);
+        instance.name = 'Sky Island ' + pack.name + ' ' + (i+1);
+        instance.scale.multiplyScalar(scale);
+        instance.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(instance);
+        const center = bounds.getCenter(new THREE.Vector3());
+        instance.position.x += x-center.x;
+        instance.position.z += z-center.z;
+        instance.position.y += ground.y-bounds.min.y;
+        instance.traverse((object)=>{
+          if(!object.isMesh) return;
+          object.frustumCulled = false;
+          if(object.material){
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            materials.forEach((material)=>{
+              if(material && material.transparent) material.depthWrite = false;
+            });
+          }
+        });
+        scene.add(instance);
+      }
+      console.info(pack.name + ' environment pack placed');
+    }, undefined, (error)=>{
+      loadedEnvironmentPacks.delete(pack.name);
+      console.error(pack.name + ' model load failed:',error);
+      $('skyHelp').textContent = pack.name + 'モデルの読み込みに失敗しました';
+    });
+  }
 }
 
 $('skyRetry')?.addEventListener('click',()=>{if(!renderer){loaded=false;startSky();}else buildIsland();});
