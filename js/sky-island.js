@@ -8,6 +8,8 @@ const storyMain = $('storyMain');
 const skyScreen = $('skyGameScreen');
 let renderer, scene, camera, island, player, animationId, clock, raycaster;
 let treeModel = null, treeLoading = false;
+let environmentGroup = null;
+const collisionObstacles = [];
 let yaw = 0, pitch = -0.12, thirdPerson = false, pointerLocked = false, loaded = false;
 let chapterTitleTimer = null;
 const keys = Object.create(null);
@@ -145,6 +147,13 @@ function buildIsland(){
   $('skyLoading').hidden=false;$('skyLoading').classList.remove('done');$('skyError').hidden=true;
   $('skyLoading').querySelector('b').textContent='浮島の世界を準備しています';
   if(island)scene.remove(island);
+  if(environmentGroup)scene.remove(environmentGroup);
+  environmentGroup = new THREE.Group();
+  environmentGroup.name = 'Island Environment';
+  scene.add(environmentGroup);
+  collisionObstacles.length = 0;
+  treeModel = null;
+  treeLoading = false;
   island=new THREE.Group();
   // Lightweight procedural grass surface: no external model or texture files.
   const segments=84,span=156,positions=[],colors=[],indices=[],color=new THREE.Color();
@@ -191,7 +200,6 @@ function buildIsland(){
   scene.add(island);island.updateMatrixWorld(true);islandBounds=new THREE.Box3().setFromObject(island);findSafeSpawn();
   loadTreeModel();
   loadEnvironmentPacks();
-  loadEnvironmentModels();
   if(player)scene.remove(player);velocity.set(0,0,0);player=new THREE.Group();
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1,5,10),new THREE.MeshStandardMaterial({color:0x8e9dce,roughness:.5,metalness:.12}));
   body.position.y=.95;player.add(body);
@@ -235,8 +243,11 @@ function loadTreeModel(){
     treeModel.position.x -= center.x;
     treeModel.position.z -= center.z;
     treeModel.position.y += (ground ? ground.y : 27) - bounds.min.y;
-    scene.add(treeModel);
+    environmentGroup.add(treeModel);
     treeModel.updateMatrixWorld(true);
+    const treeBounds = new THREE.Box3().setFromObject(treeModel);
+    const treeDims = treeBounds.getSize(new THREE.Vector3());
+    collisionObstacles.push({x:treeModel.position.x,z:treeModel.position.z,radius:Math.max(0.65,Math.min(treeDims.x,treeDims.z)*0.16),minY:treeBounds.min.y,maxY:treeBounds.max.y});
     $('skyHelp').textContent = '木のモデルを配置しました　WASDで探索';
     treeLoading = false;
   }, undefined, (error) => {
@@ -246,172 +257,126 @@ function loadTreeModel(){
   });
 }
 
-let environmentLoading = false;
-function loadEnvironmentModels(){
-  if(environmentLoading || !scene || !island) return;
-  environmentLoading = true;
-  const loader = new GLTFLoader();
-  const specs = [
-    {file:'Trees by Quaternius - etFGNvsiFv.glb', type:'tree', count:4, size:9},
-    {file:'Flowers by Quaternius - NBUxHir6FJ.glb', type:'flower', count:18, size:2.1},
-    {file:'Grass by Quaternius - UGTOzcO3P2.glb', type:'grass', count:26, size:1.7},
-    {file:'Rocks by Quaternius - gYhoEOKItJ.glb', type:'rock', count:12, size:3.2},
-    {file:'Rock Path Round Small by Quaternius - QnRnpe7dd0.glb', type:'path', count:14, size:2.2}
-  ];
-  const random=(min,max)=>min+Math.random()*(max-min);
-  const findSpot=(minRadius,maxRadius)=>{
-    for(let attempt=0;attempt<35;attempt++){
-      const a=random(0,Math.PI*2),r=random(minRadius,maxRadius);
-      const x=Math.cos(a)*r,z=Math.sin(a)*r;
-      const ground=getGroundInfo(x,z,islandBounds.max.y+35);
-      if(ground && ground.slope<25 && Math.hypot(x-24,z+18)>9) return {x,z,y:ground.y};
+const environmentPacks = [
+  {name:'Trees',file:'Trees%20by%20Quaternius%20-%20etFGNvsiFv.glb',size:22,kind:'tree',places:[[-34,-22],[43,-31],[2,42]]},
+  {name:'Flowers',file:'Flowers%20by%20Quaternius%20-%20NBUxHir6FJ.glb',size:13,kind:'flower',places:[[-24,-12],[-12,-34],[8,-39],[39,-7],[31,28],[-35,24],[4,16]]},
+  {name:'Grass',file:'Grass%20by%20Quaternius%20-%20UGTOzcO3P2.glb',size:17,kind:'grass',places:[[-43,-2],[-20,38],[22,39],[48,8],[2,-49]]},
+  {name:'Rocks',file:'Rocks%20by%20Quaternius%20-%20gYhoEOKItJ.glb',size:12,kind:'rock',places:[[-48,-27],[-43,31],[48,30],[51,-19]]},
+  {name:'Stone Path',file:'Rock%20Path%20Round%20Small%20by%20Quaternius%20-%20QnRnpe7dd0.glb',size:4.2,kind:'path',places:[]}
+];
+
+function subtreeHasMesh(node){
+  if(node.isMesh) return true;
+  return node.children.some(subtreeHasMesh);
+}
+
+// GLB内で別ノードになっているモデルを個別に取り出す。
+// 1つのMeshに完全結合されている場合は、元データ側で分割が必要。
+function extractPackParts(root){
+  function split(node){
+    const children=node.children.filter(subtreeHasMesh);
+    if(children.length>1) return children.flatMap(split);
+    if(children.length===1){
+      const child=children[0];
+      const nested=child.children.filter(subtreeHasMesh);
+      return nested.length>1 ? nested.flatMap(split) : [child];
     }
-    return null;
-  };
-  const placeClone=(source,size,x,z,y)=>{
-    const item=source.clone(true);
-    item.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
-    item.updateMatrixWorld(true);
-    const before=new THREE.Box3().setFromObject(item);
-    const dims=before.getSize(new THREE.Vector3());
-    const maxDim=Math.max(dims.x,dims.y,dims.z)||1;
-    item.scale.multiplyScalar(size/maxDim);
-    item.updateMatrixWorld(true);
-    const bounds=new THREE.Box3().setFromObject(item);
-    const center=bounds.getCenter(new THREE.Vector3());
-    item.position.x-=center.x;
-    item.position.z-=center.z;
-    item.position.y+=y-bounds.min.y;
-    item.position.x+=x;
-    item.position.z+=z;
-    scene.add(item);
-  };
-  const tasks=specs.map(async spec=>{
-    try{
-      const url=new URL('../assets/models/'+encodeURIComponent(spec.file),import.meta.url).href;
-      const gltf=await loader.loadAsync(url);
-      const source=gltf.scene;
-      source.traverse(o=>{
-        if(!o.isMesh)return;
-        o.frustumCulled=false;
-        const mats=Array.isArray(o.material)?o.material:[o.material];
-        mats.forEach(m=>{if(m)m.side=THREE.DoubleSide;});
-      });
-      if(spec.type==='path'){
-        const start=spawn.clone(),finish=new THREE.Vector3(24,0,-18);
-        for(let i=0;i<spec.count;i++){
-          const t=(i+1)/(spec.count+1);
-          const x=THREE.MathUtils.lerp(start.x,finish.x,t)+Math.sin(t*Math.PI)*3;
-          const z=THREE.MathUtils.lerp(start.z,finish.z,t)+Math.sin(t*Math.PI*2)*2;
-          const g=getGroundInfo(x,z,islandBounds.max.y+35);
-          if(g && g.slope<30)placeClone(source,spec.size,x,z,g.y+.025);
-        }
-      }else{
-        for(let i=0;i<spec.count;i++){
-          const spot=spec.type==='tree'?findSpot(34,62):
-            spec.type==='rock'?findSpot(22,64):
-            findSpot(spec.type==='grass'?8:12,spec.type==='grass'?60:48);
-          if(!spot)continue;
-          const scale=spec.type==='tree'?random(.78,1.18):
-            spec.type==='flower'?random(.75,1.3):
-            spec.type==='grass'?random(.8,1.25):random(.7,1.35);
-          placeClone(source,spec.size*scale,spot.x,spot.z,spot.y);
-        }
-      }
-    }catch(error){
-      console.warn('Environment model skipped:',spec.file,error);
-    }
-  });
-  Promise.all(tasks).then(()=>{
-    environmentLoading=false;
-    if($('skyHelp'))$('skyHelp').textContent='島の自然が芽吹きました　WASDで探索';
+    return subtreeHasMesh(node) ? [node] : [];
+  }
+  const parts=split(root);
+  return parts.length ? parts : [root];
+}
+
+function registerObstacle(object,kind){
+  object.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(object);
+  const dims=bounds.getSize(new THREE.Vector3());
+  const horizontal=Math.max(dims.x,dims.z);
+  if(horizontal<0.2)return;
+  const radius=kind==='tree'
+    ? Math.max(0.55,Math.min(dims.x,dims.z)*0.17)
+    : Math.max(0.45,horizontal*0.34);
+  collisionObstacles.push({
+    x:(bounds.min.x+bounds.max.x)*0.5,
+    z:(bounds.min.z+bounds.max.z)*0.5,
+    radius,minY:bounds.min.y,maxY:bounds.max.y
   });
 }
 
-
-const environmentPacks = [
-  {
-    name: 'Trees',
-    file: 'Trees%20by%20Quaternius%20-%20etFGNvsiFv.glb',
-    size: 22,
-    places: [[-34,-22],[43,-31],[2,42]]
-  },
-  {
-    name: 'Flowers',
-    file: 'Flowers%20by%20Quaternius%20-%20NBUxHir6FJ.glb',
-    size: 13,
-    places: [[-24,-12],[-12,-34],[8,-39],[39,-7],[31,28],[-35,24],[4,16]]
-  },
-  {
-    name: 'Grass',
-    file: 'Grass%20by%20Quaternius%20-%20UGTOzcO3P2.glb',
-    size: 17,
-    places: [[-43,-2],[-20,38],[22,39],[48,8],[2,-49]]
-  },
-  {
-    name: 'Rocks',
-    file: 'Rocks%20by%20Quaternius%20-%20gYhoEOKItJ.glb',
-    size: 12,
-    places: [[-48,-27],[-43,31],[48,30],[51,-19]]
-  },
-  {
-    name: 'Stone Path',
-    file: 'Rock%20Path%20Round%20Small%20by%20Quaternius%20-%20QnRnpe7dd0.glb',
-    size: 4.2,
-    places: [[7,-7],[10,-9],[13,-11],[16,-13],[19,-15],[22,-17]]
-  }
-];
-const loadedEnvironmentPacks = new Set();
+function placePackPart(part,targetSize,x,z,groundY,kind,index){
+  part.updateMatrixWorld(true);
+  const instance=part.clone(true);
+  part.matrixWorld.decompose(instance.position,instance.quaternion,instance.scale);
+  instance.matrixAutoUpdate=true;
+  instance.updateMatrixWorld(true);
+  const before=new THREE.Box3().setFromObject(instance);
+  const dims=before.getSize(new THREE.Vector3());
+  const maxDim=Math.max(dims.x,dims.y,dims.z)||1;
+  instance.scale.multiplyScalar(targetSize/maxDim);
+  instance.rotation.y+=(index*2.3999632297)%(Math.PI*2);
+  instance.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(instance);
+  const center=bounds.getCenter(new THREE.Vector3());
+  instance.position.x+=x-center.x;
+  instance.position.z+=z-center.z;
+  instance.position.y+=groundY-bounds.min.y;
+  instance.name='Island '+kind+' '+index;
+  instance.traverse(object=>{
+    if(!object.isMesh)return;
+    object.frustumCulled=false;
+    const materials=Array.isArray(object.material)?object.material:[object.material];
+    materials.forEach(material=>{
+      if(material){material.side=THREE.DoubleSide;if(material.transparent)material.depthWrite=false;}
+    });
+  });
+  environmentGroup.add(instance);
+  if(kind==='tree'||kind==='rock')registerObstacle(instance,kind);
+}
 
 function loadEnvironmentPacks(){
-  const loader = new GLTFLoader();
+  const loader=new GLTFLoader();
+  const random=(min,max)=>min+Math.random()*(max-min);
+  const findSpot=(minRadius,maxRadius)=>{
+    for(let attempt=0;attempt<45;attempt++){
+      const angle=random(0,Math.PI*2),radius=random(minRadius,maxRadius);
+      const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+      const ground=getGroundInfo(x,z,islandBounds.max.y+40);
+      if(ground&&ground.slope<25&&Math.hypot(x-24,z+18)>9)return{x,z,y:ground.y};
+    }
+    return null;
+  };
   for(const pack of environmentPacks){
-    if(loadedEnvironmentPacks.has(pack.name)) continue;
-    loadedEnvironmentPacks.add(pack.name);
-    const url = new URL('../assets/models/' + pack.file, import.meta.url).href;
-    loader.load(url, (gltf) => {
-      const source = gltf.scene;
-      source.updateMatrixWorld(true);
-      const sourceBounds = new THREE.Box3().setFromObject(source);
-      const sourceSize = sourceBounds.getSize(new THREE.Vector3());
-      const horizontalSize = Math.max(sourceSize.x, sourceSize.z, sourceSize.y * 0.65);
-      if(!Number.isFinite(horizontalSize) || horizontalSize < 0.001) return;
-      const scale = pack.size / horizontalSize;
-      for(let i=0;i<pack.places.length;i++){
-        const [x,z] = pack.places[i];
-        const ground = getGroundInfo(x,z,islandBounds.max.y+40);
-        if(!ground) continue;
-        const instance = source.clone(true);
-        instance.name = 'Sky Island ' + pack.name + ' ' + (i+1);
-        instance.scale.multiplyScalar(scale);
-        instance.updateMatrixWorld(true);
-        const bounds = new THREE.Box3().setFromObject(instance);
-        const center = bounds.getCenter(new THREE.Vector3());
-        instance.position.x += x-center.x;
-        instance.position.z += z-center.z;
-        instance.position.y += ground.y-bounds.min.y;
-        instance.traverse((object)=>{
-          if(!object.isMesh) return;
-          object.frustumCulled = false;
-          if(object.material){
-            const materials = Array.isArray(object.material) ? object.material : [object.material];
-            materials.forEach((material)=>{
-              if(material && material.transparent) material.depthWrite = false;
-            });
-          }
-        });
-        scene.add(instance);
-      }
-      console.info(pack.name + ' environment pack placed');
-    }, undefined, (error)=>{
-      loadedEnvironmentPacks.delete(pack.name);
-      console.error(pack.name + ' model load failed:',error);
-      $('skyHelp').textContent = pack.name + 'モデルの読み込みに失敗しました';
+    const url=new URL('../assets/models/'+pack.file,import.meta.url).href;
+    loader.load(url,gltf=>{
+      const parts=extractPackParts(gltf.scene);
+      parts.forEach((part,index)=>{
+        const isPath=pack.kind==='path';
+        let spot;
+        if(isPath){
+          const t=(index+1)/(parts.length+1);
+          const x=THREE.MathUtils.lerp(spawn.x,24,t)+Math.sin(t*Math.PI)*2.5;
+          const z=THREE.MathUtils.lerp(spawn.z,-18,t)+Math.sin(t*Math.PI*2)*1.5;
+          const ground=getGroundInfo(x,z,islandBounds.max.y+40);
+          if(ground&&ground.slope<30)spot={x,z,y:ground.y+0.025};
+        }else if(pack.places[index]){
+          const [x,z]=pack.places[index],ground=getGroundInfo(x,z,islandBounds.max.y+40);
+          if(ground&&ground.slope<30)spot={x,z,y:ground.y};
+        }
+        if(!spot)spot=findSpot(pack.kind==='tree'?32:pack.kind==='rock'?20:8,pack.kind==='tree'?63:60);
+        if(!spot)return;
+        const variation=pack.kind==='tree'?random(.82,1.18):pack.kind==='rock'?random(.72,1.28):random(.8,1.2);
+        placePackPart(part,pack.size*variation,spot.x,spot.z,spot.y,pack.kind,index+1);
+      });
+      console.info(pack.name+': '+parts.length+'個のパーツを個別配置');
+    },undefined,error=>{
+      console.error(pack.name+' model load failed:',error);
+      $('skyHelp').textContent=pack.name+'モデルの読み込みに失敗しました';
     });
   }
 }
 
 $('skyRetry')?.addEventListener('click',()=>{if(!renderer){loaded=false;startSky();}else buildIsland();});
+
 function addSkyDecor(){
   const stars = new THREE.Group();
   const geo = new THREE.BufferGeometry();
@@ -439,18 +404,13 @@ function raycastGround(x,z,fromY){
   hasGround=false;return null;
 }
 function blockedByWall(dx,dz){
-  const length=Math.hypot(dx,dz);
-  if(!length || !player)return false;
-  const dir=new THREE.Vector3(dx/length,0,dz/length);
-  for(const height of [0.55,1.25]){
-    raycaster.set(player.position.clone().add(new THREE.Vector3(0,height,0)),dir);
-    raycaster.far=0.72;
-    if(raycaster.intersectObject(island,true).some(hit=>Math.abs(hit.face?.normal.y||0)<0.65)) {
-      raycaster.far=Infinity;
-      return true;
-    }
+  if(!player)return false;
+  const nextX=player.position.x+dx,nextZ=player.position.z+dz;
+  const playerBottom=player.position.y-0.05,playerTop=player.position.y+1.75;
+  for(const obstacle of collisionObstacles){
+    if(playerTop<obstacle.minY+0.15||playerBottom>obstacle.maxY-0.1)continue;
+    if(Math.hypot(nextX-obstacle.x,nextZ-obstacle.z)<obstacle.radius+0.42)return true;
   }
-  raycaster.far=Infinity;
   return false;
 }
 function updateCamera(dt){
