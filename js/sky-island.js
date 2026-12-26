@@ -240,8 +240,8 @@ function loadTreeModel(){
     const center = bounds.getCenter(new THREE.Vector3());
     const treeX = 24, treeZ = -18;
     const ground = getGroundInfo(treeX, treeZ, islandBounds.max.y + 35);
-    treeModel.position.x -= center.x;
-    treeModel.position.z -= center.z;
+    treeModel.position.x += treeX - center.x;
+    treeModel.position.z += treeZ - center.z;
     treeModel.position.y += (ground ? ground.y : 27) - bounds.min.y;
     environmentGroup.add(treeModel);
     treeModel.updateMatrixWorld(true);
