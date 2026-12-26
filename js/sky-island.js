@@ -247,7 +247,7 @@ function loadTreeModel(){
     treeModel.updateMatrixWorld(true);
     const treeBounds = new THREE.Box3().setFromObject(treeModel);
     const treeDims = treeBounds.getSize(new THREE.Vector3());
-    collisionObstacles.push({x:treeModel.position.x,z:treeModel.position.z,radius:Math.max(0.65,Math.min(treeDims.x,treeDims.z)*0.16),minY:treeBounds.min.y,maxY:treeBounds.max.y});
+    collisionObstacles.push({x:treeX,z:treeZ,radius:1.55});
     $('skyHelp').textContent = '木のモデルを配置しました　WASDで探索';
     treeLoading = false;
   }, undefined, (error) => {
@@ -258,11 +258,11 @@ function loadTreeModel(){
 }
 
 const environmentPacks = [
-  {name:'Trees',file:'Trees%20by%20Quaternius%20-%20etFGNvsiFv.glb',size:22,kind:'tree',places:[[-34,-22],[43,-31],[2,42]]},
-  {name:'Flowers',file:'Flowers%20by%20Quaternius%20-%20NBUxHir6FJ.glb',size:13,kind:'flower',places:[[-24,-12],[-12,-34],[8,-39],[39,-7],[31,28],[-35,24],[4,16]]},
-  {name:'Grass',file:'Grass%20by%20Quaternius%20-%20UGTOzcO3P2.glb',size:17,kind:'grass',places:[[-43,-2],[-20,38],[22,39],[48,8],[2,-49]]},
-  {name:'Rocks',file:'Rocks%20by%20Quaternius%20-%20gYhoEOKItJ.glb',size:12,kind:'rock',places:[[-48,-27],[-43,31],[48,30],[51,-19]]},
-  {name:'Stone Path',file:'Rock%20Path%20Round%20Small%20by%20Quaternius%20-%20QnRnpe7dd0.glb',size:4.2,kind:'path',places:[]}
+  {name:'Trees',file:'Trees%20by%20Quaternius%20-%20etFGNvsiFv.glb',size:10,kind:'tree',maxParts:5,places:[[-34,-22],[43,-31],[2,42],[-49,5],[48,17]]},
+  {name:'Flowers',file:'Flowers%20by%20Quaternius%20-%20NBUxHir6FJ.glb',size:1.7,kind:'flower',maxParts:8,places:[[-24,-12],[-12,-34],[8,-39],[39,-7],[31,28],[-35,24],[4,16],[-4,48]]},
+  {name:'Grass',file:'Grass%20by%20Quaternius%20-%20UGTOzcO3P2.glb',size:2.2,kind:'grass',maxParts:10,places:[[-43,-2],[-20,38],[22,39],[48,8],[2,-49],[-8,25],[16,48],[-50,-20],[50,-40],[0,-52]]},
+  {name:'Rocks',file:'Rocks%20by%20Quaternius%20-%20gYhoEOKItJ.glb',size:4.5,kind:'rock',maxParts:7,places:[[-48,-27],[-43,31],[48,30],[51,-19],[-58,8],[35,48],[8,-58]]},
+  {name:'Stone Path',file:'Rock%20Path%20Round%20Small%20by%20Quaternius%20-%20QnRnpe7dd0.glb',size:1.8,kind:'path',maxParts:14,places:[]}
 ];
 
 function subtreeHasMesh(node){
@@ -287,20 +287,11 @@ function extractPackParts(root){
   return parts.length ? parts : [root];
 }
 
-function registerObstacle(object,kind){
-  object.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(object);
-  const dims=bounds.getSize(new THREE.Vector3());
-  const horizontal=Math.max(dims.x,dims.z);
-  if(horizontal<0.2)return;
-  const radius=kind==='tree'
-    ? Math.max(0.55,Math.min(dims.x,dims.z)*0.17)
-    : Math.max(0.45,horizontal*0.34);
-  collisionObstacles.push({
-    x:(bounds.min.x+bounds.max.x)*0.5,
-    z:(bounds.min.z+bounds.max.z)*0.5,
-    radius,minY:bounds.min.y,maxY:bounds.max.y
-  });
+function registerObstacle(object,kind,x,z,targetSize){
+  const radius = kind === 'tree'
+    ? Math.max(1.15, targetSize * 0.105)
+    : Math.max(1.0, targetSize * 0.27);
+  collisionObstacles.push({x,z,radius});
 }
 
 function placePackPart(part,targetSize,x,z,groundY,kind,index){
@@ -330,7 +321,7 @@ function placePackPart(part,targetSize,x,z,groundY,kind,index){
     });
   });
   environmentGroup.add(instance);
-  if(kind==='tree'||kind==='rock')registerObstacle(instance,kind);
+  if(kind==='tree'||kind==='rock')registerObstacle(instance,kind,x,z,targetSize);
 }
 
 function loadEnvironmentPacks(){
@@ -348,7 +339,7 @@ function loadEnvironmentPacks(){
   for(const pack of environmentPacks){
     const url=new URL('../assets/models/'+pack.file,import.meta.url).href;
     loader.load(url,gltf=>{
-      const parts=extractPackParts(gltf.scene);
+      const parts=extractPackParts(gltf.scene).slice(0,pack.maxParts || 8);
       parts.forEach((part,index)=>{
         const isPath=pack.kind==='path';
         let spot;
@@ -362,7 +353,7 @@ function loadEnvironmentPacks(){
           const [x,z]=pack.places[index],ground=getGroundInfo(x,z,islandBounds.max.y+40);
           if(ground&&ground.slope<30)spot={x,z,y:ground.y};
         }
-        if(!spot)spot=findSpot(pack.kind==='tree'?32:pack.kind==='rock'?20:8,pack.kind==='tree'?63:60);
+        if(!spot && (pack.kind==='tree'||pack.kind==='rock')) spot=findSpot(pack.kind==='tree'?32:20,pack.kind==='tree'?63:60);
         if(!spot)return;
         const variation=pack.kind==='tree'?random(.82,1.18):pack.kind==='rock'?random(.72,1.28):random(.8,1.2);
         placePackPart(part,pack.size*variation,spot.x,spot.z,spot.y,pack.kind,index+1);
@@ -406,10 +397,11 @@ function raycastGround(x,z,fromY){
 function blockedByWall(dx,dz){
   if(!player)return false;
   const nextX=player.position.x+dx,nextZ=player.position.z+dz;
-  const playerBottom=player.position.y-0.05,playerTop=player.position.y+1.75;
   for(const obstacle of collisionObstacles){
-    if(playerTop<obstacle.minY+0.15||playerBottom>obstacle.maxY-0.1)continue;
-    if(Math.hypot(nextX-obstacle.x,nextZ-obstacle.z)<obstacle.radius+0.42)return true;
+    const currentDistance=Math.hypot(player.position.x-obstacle.x,player.position.z-obstacle.z);
+    const nextDistance=Math.hypot(nextX-obstacle.x,nextZ-obstacle.z);
+    const safeDistance=obstacle.radius+0.48;
+    if(nextDistance<safeDistance && nextDistance<=currentDistance+0.001)return true;
   }
   return false;
 }
