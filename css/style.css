@@ -471,3 +471,7 @@
 .arena-death{position:absolute;z-index:8;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:#081326ef;color:white}
 .arena-death[hidden]{display:none}.arena-death small{font:8px sans-serif;letter-spacing:.2em;color:#91b5d9}.arena-death b{font:700 clamp(28px,6vw,54px) sans-serif;letter-spacing:.16em}.arena-death span{font-size:12px;color:#b9c9dc}.arena-death button{border:1px solid #b8dcff88;border-radius:30px;padding:12px 22px;background:#a8d7ff20;color:#fff;cursor:pointer}
 @media(max-width:760px){.arena-hotbar{bottom:10px;gap:3px;padding:4px}.arena-slot{width:39px;height:43px}.arena-interact{bottom:65px}.arena-inventory-grid{grid-template-columns:repeat(3,1fr)}}
+
+.arena-attack{position:absolute;right:24px;bottom:82px;z-index:4;border:1px solid #ffd3a0aa;border-radius:999px;padding:13px 18px;background:linear-gradient(135deg,#a94d3eec,#6e2e39ee);color:#fff;font:700 11px "DM Sans",sans-serif;letter-spacing:.08em;box-shadow:0 6px 22px #050b1d77;cursor:pointer;touch-action:manipulation}
+.arena-attack:active{transform:scale(.94);filter:brightness(1.25)}
+@media(max-width:760px){.arena-attack{right:18px;bottom:112px;padding:15px 17px}.arena-help{bottom:155px}}
