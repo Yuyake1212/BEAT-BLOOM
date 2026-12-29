@@ -44,6 +44,7 @@ function startArena(){
   scene.fog=new THREE.Fog(0x8db4d2,130,330);
   camera=new THREE.PerspectiveCamera(76,1,.1,600);
   camera.position.set(0,0,0);
+  scene.add(camera); // カメラに取り付けた一人称用モデルも描画する
   renderer=new THREE.WebGLRenderer({canvas:$('arenaCanvas'),antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -156,7 +157,7 @@ function updateHeldWeapon(){
   const hand=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshStandardMaterial({color:0xf0c8a6,roughness:.8}));
   hand.position.set(.12,.02,-.02);firstPersonWeapon.add(hand);
   const model=makeHeldWeapon(kind);model.position.set(.12,.12,-.04);model.scale.setScalar(.72);firstPersonWeapon.add(model);
-  firstPersonWeapon.position.set(.48,-.42,-.82);
+  firstPersonWeapon.position.set(.42,-.38,-.72);
   firstPersonWeapon.rotation.set(-.22,.12,-.18);
   camera.add(firstPersonWeapon);
   firstPersonWeapon.visible=!thirdPerson;
@@ -279,15 +280,29 @@ function update(dt){
   if(wish.lengthSq()>0)wish.normalize().multiplyScalar(speed);
   velocity.x=THREE.MathUtils.damp(velocity.x,wish.x,10,dt);
   velocity.z=THREE.MathUtils.damp(velocity.z,wish.z,10,dt);
-  const platformY=isOnPlatform(player.position.x,player.position.z);
-  const grounded=platformY!==null&&player.position.y<=platformY+1.76;
-  if(grounded){player.position.y=platformY+1.76;if(velocity.y<0)velocity.y=0;if(keys.Space){velocity.y=9.5;keys.Space=false;}}
-  else velocity.y-=24*dt;
+  const previousFeet=player.position.y-1.76;
+  const wasStandingSurface=isOnPlatform(player.position.x,player.position.z);
+  const wasGrounded=wasStandingSurface!==null&&Math.abs(previousFeet-wasStandingSurface)<.14&&velocity.y<=.1;
+  if(wasGrounded){
+    velocity.y=0;
+    if(keys.Space){velocity.y=9.5;keys.Space=false;}
+  }else{
+    velocity.y-=24*dt;
+  }
   const nextX=player.position.x+velocity.x*dt;
   const nextZ=player.position.z+velocity.z*dt;
   if(!collidesWithObstacle(nextX,player.position.z))player.position.x=nextX;else velocity.x=0;
   if(!collidesWithObstacle(player.position.x,nextZ))player.position.z=nextZ;else velocity.z=0;
-  player.position.y+=velocity.y*dt;
+  const nextY=player.position.y+velocity.y*dt;
+  const landingSurface=isOnPlatform(player.position.x,player.position.z);
+  const nextFeet=nextY-1.76;
+  const crossedSurface=landingSurface!==null&&velocity.y<=0&&previousFeet>=landingSurface-.14&&nextFeet<=landingSurface+.08;
+  if(crossedSurface){
+    player.position.y=landingSurface+1.76;
+    velocity.y=0;
+  }else{
+    player.position.y=nextY;
+  }
   if(player.position.y < -18)eliminate('島から落下しました');
   let near=false;for(const c of chests){if(!c.opened&&Math.hypot(player.position.x-c.x,player.position.z-c.z)<5)near=true;}$('arenaInteract').style.display=near?'block':'none';
   player.rotation.y=yaw;
