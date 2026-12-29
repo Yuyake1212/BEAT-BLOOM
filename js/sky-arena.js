@@ -10,6 +10,9 @@ const velocity = new THREE.Vector3();
 const platforms = [];
 const obstacles = [];
 let hp = 100;
+const inventory=Array(10).fill(null);
+let selectedSlot=0, chests=[], eliminated=false, inventoryOpen=false;
+const itemDefs={sword:{name:'剣',icon:'⚔️'},shield:{name:'盾',icon:'🛡️'},potion:{name:'回復薬',icon:'🧪'},bomb:{name:'爆弾',icon:'💣'},bow:{name:'弓',icon:'🏹'},ammo:{name:'弾薬',icon:'◉'}};
 
 function showHub(){
   if(document.pointerLockElement) document.exitPointerLock();
@@ -46,6 +49,7 @@ function startArena(){
   const sun=new THREE.DirectionalLight(0xffe8c8,2.4);sun.position.set(-55,100,35);scene.add(sun);
   const fill=new THREE.DirectionalLight(0x9acbff,1.15);fill.position.set(70,35,-70);scene.add(fill);
   buildArena();
+  setupInventory();
   clock=new THREE.Clock();
   resize();
   window.addEventListener('resize',resize);
@@ -126,7 +130,40 @@ function buildArena(){
   head.position.y=1.95;player.add(head);
   player.position.set(0,11.75,0);player.visible=thirdPerson;scene.add(player);
   $('arenaStatus').textContent='FOUNDATION BUILD · 8 ISLANDS + CENTRAL ISLAND';
+  updateHud();
+  createChest(10,0,10.15);createChest(-10,1,10.15);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2;createChest(Math.cos(a)*42,Math.sin(a)*42,13.15);}
 }
+
+function createChest(x,z,y){
+ const group=new THREE.Group();group.position.set(x,y,z);
+ const wood=new THREE.MeshStandardMaterial({color:0x87552f,roughness:.85});
+ const gold=new THREE.MeshStandardMaterial({color:0xe2b64f,metalness:.55,roughness:.35});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.05,1.25),wood);base.position.y=.52;group.add(base);
+ const lid=new THREE.Mesh(new THREE.BoxGeometry(1.86,.42,1.3),wood);lid.position.y=1.23;group.add(lid);
+ const band=new THREE.Mesh(new THREE.BoxGeometry(.2,1.12,1.32),gold);band.position.y=.61;group.add(band);
+ scene.add(group);chests.push({group,x,z,y,opened:false});
+}
+function setupInventory(){inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};renderInventory();}
+function renderInventory(){
+ const slot=(entry,i)=>{const d=entry?itemDefs[entry.id]:null;return '<button class="arena-slot '+(i===selectedSlot?'active':'')+'" data-slot="'+i+'"><span class="slot-key">'+(i<9?i+1:0)+'</span><span class="slot-icon">'+(d?d.icon:'')+'</span><span class="slot-name">'+(d?d.name:'空')+(entry&&entry.count>1?' ×'+entry.count:'')+'</span></button>';};
+ $('arenaHotbar').innerHTML=inventory.slice(0,5).map(slot).join('');
+ $('arenaInventoryGrid').innerHTML=inventory.map(slot).join('');
+ document.querySelectorAll('#arenaHotbar [data-slot],#arenaInventoryGrid [data-slot]').forEach(b=>b.addEventListener('click',()=>selectSlot(Number(b.dataset.slot))));
+}
+function selectSlot(i){selectedSlot=i;renderInventory();}
+function addItem(id,count=1){
+ const stack=inventory.findIndex(e=>e&&e.id===id&&!['sword','shield','bow'].includes(id));
+ if(stack>=0)inventory[stack].count+=count;
+ else{const empty=inventory.findIndex(e=>!e);if(empty<0){$('arenaStatus').textContent='インベントリがいっぱいです';return;}inventory[empty]={id,count};}
+ renderInventory();$('arenaStatus').textContent=itemDefs[id].name+' を入手';
+}
+function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;$('arenaInventory').hidden=!inventoryOpen;if(inventoryOpen&&document.pointerLockElement)document.exitPointerLock();}
+function updateHud(){$('arenaHpText').textContent=Math.ceil(hp)+' / 100';$('arenaHpBar').style.width=Math.max(0,hp)+'%';}
+function eliminate(reason){if(eliminated)return;eliminated=true;hp=0;updateHud();velocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();$('arenaDeathReason').textContent=reason;$('arenaDeath').hidden=false;$('arenaStatus').textContent='ELIMINATED';}
+function resetRound(){eliminated=false;hp=100;player.position.set(0,11.75,0);velocity.set(0,0,0);chests.forEach(c=>{c.opened=false;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
+function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;nearest.group.visible=false;const pool=['sword','shield','potion','bomb','bow','ammo'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
+
 function resize(){
   if(!renderer||!viewport)return;
   const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);
@@ -143,6 +180,8 @@ document.addEventListener('pointerlockchange',()=>{pointerLocked=document.pointe
 document.addEventListener('mousemove',onPointerMove);
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!screen.hidden)e.preventDefault();});
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
+document.addEventListener('keydown',e=>{if(screen.hidden||eliminated)return;if(e.code==='Tab'){e.preventDefault();toggleInventory();}if(e.code==='Escape'&&inventoryOpen)toggleInventory(false);if(e.code==='KeyE')interactChest();if(/^Digit[1-9]$/.test(e.code))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Digit0')selectSlot(9);});
+$('arenaInventoryClose').addEventListener('click',()=>toggleInventory(false));$('arenaRespawn').addEventListener('click',resetRound);
 document.querySelectorAll('[data-arena-move]').forEach(btn=>{
   const key=btn.dataset.arenaMove;
   btn.addEventListener('pointerdown',e=>{e.preventDefault();touch[key]=true;btn.setPointerCapture(e.pointerId);});
@@ -175,6 +214,7 @@ function collidesWithObstacle(x,z){
   });
 }
 function update(dt){
+  if(eliminated||inventoryOpen)return;
   const forward=(keys.KeyS||keys.ArrowDown||touch.back?1:0)-(keys.KeyW||keys.ArrowUp||touch.forward?1:0);
   const side=(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0);
   const speed=(keys.ShiftLeft||keys.ShiftRight?15:9);
@@ -193,11 +233,8 @@ function update(dt){
   if(!collidesWithObstacle(nextX,player.position.z))player.position.x=nextX;else velocity.x=0;
   if(!collidesWithObstacle(player.position.x,nextZ))player.position.z=nextZ;else velocity.z=0;
   player.position.y+=velocity.y*dt;
-  if(player.position.y < -65){
-    // Stage-one safety reset: combat/final elimination rules arrive in a later update.
-    player.position.set(0,12,0);velocity.set(0,0,0);
-    $('arenaStatus').textContent='落下テスト · スタート地点に戻りました';
-  }
+  if(player.position.y < -18)eliminate('島から落下しました');
+  let near=false;for(const c of chests){if(!c.opened&&Math.hypot(player.position.x-c.x,player.position.z-c.z)<5)near=true;}$('arenaInteract').style.display=near?'block':'none';
   player.rotation.y=yaw;
   const eye=player.position.clone().add(new THREE.Vector3(0,thirdPerson?2.15:1.55,0));
   if(thirdPerson){
