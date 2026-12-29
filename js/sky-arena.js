@@ -9,7 +9,7 @@ const keys = Object.create(null), touch = Object.create(null);
 const velocity = new THREE.Vector3();
 const platforms = [];
 const obstacles = [];
-let hp = 100;
+let hp = 100, spawnSettle = 0;
 const inventory=Array(10).fill(null);
 let selectedSlot=0, chests=[], eliminated=false, inventoryOpen=false;
 let thirdPersonWeapon=null, firstPersonWeapon=null, rightArm=null, leftArm=null, leftLeg=null, rightLeg=null, characterRig=null, bodyMesh=null, headMesh=null;
@@ -189,7 +189,11 @@ function buildArena(){
   leftArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);leftArm.position.set(-.55,1.25,-.08);leftArm.rotation.z=.28;characterRig.add(leftArm);
   leftLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);leftLeg.position.set(-.22,.36,0);characterRig.add(leftLeg);
   rightLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);rightLeg.position.set(.22,.36,0);characterRig.add(rightLeg);
-  player.position.set(0,10.02,0);player.visible=thirdPerson;scene.add(player);
+  const spawnSurface=isOnPlatform(0,0);
+  player.position.set(0,(spawnSurface===null?10:spawnSurface)+.02,0);
+  spawnSettle=1.25;velocity.set(0,0,0);
+  player.visible=thirdPerson;scene.add(player);
+  $('arenaStatus').textContent=spawnSurface===null?'SPAWN ERROR · FLOOR NOT FOUND':'SPAWN CHECK · CENTRAL ISLAND '+spawnSurface.toFixed(2);
   $('arenaStatus').textContent='FOUNDATION BUILD · 8 ISLANDS + CENTRAL ISLAND';
   updateHud();
   createChest(10,0,10.15);createChest(-10,1,10.15);
@@ -222,7 +226,7 @@ function addItem(id,count=1){
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;$('arenaInventory').hidden=!inventoryOpen;if(inventoryOpen&&document.pointerLockElement)document.exitPointerLock();}
 function updateHud(){$('arenaHpText').textContent=Math.ceil(hp)+' / 100';$('arenaHpBar').style.width=Math.max(0,hp)+'%';}
 function eliminate(reason){if(eliminated)return;eliminated=true;hp=0;updateHud();velocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();$('arenaDeathReason').textContent=reason;$('arenaDeath').hidden=false;$('arenaStatus').textContent='ELIMINATED';}
-function resetRound(){eliminated=false;hp=100;player.position.set(0,10.02,0);velocity.set(0,0,0);chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
+function resetRound(){eliminated=false;hp=100;const spawnSurface=isOnPlatform(0,0);player.position.set(0,(spawnSurface===null?10:spawnSurface)+.02,0);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
 function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;const pool=['sword','shield','potion','bomb','bow','ammo'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
 
 function resize(){
@@ -276,8 +280,16 @@ function collidesWithObstacle(x,z){
 }
 function update(dt){
   if(eliminated||inventoryOpen)return;
-  const forward=(keys.KeyS||keys.ArrowDown||touch.back?1:0)-(keys.KeyW||keys.ArrowUp||touch.forward?1:0);
-  const side=(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0);
+  const spawning=spawnSettle>0;
+  if(spawning){
+    const spawnSurface=isOnPlatform(0,0);
+    player.position.x=0;player.position.z=0;
+    if(spawnSurface!==null)player.position.y=spawnSurface+.02;
+    velocity.set(0,0,0);
+    spawnSettle=Math.max(0,spawnSettle-dt);
+  }
+  const forward=spawning?0:(keys.KeyS||keys.ArrowDown||touch.back?1:0)-(keys.KeyW||keys.ArrowUp||touch.forward?1:0);
+  const side=spawning?0:(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0);
   const speed=(keys.ShiftLeft||keys.ShiftRight?15:9);
   const move=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
@@ -287,10 +299,10 @@ function update(dt){
   velocity.z=THREE.MathUtils.damp(velocity.z,wish.z,10,dt);
   const previousFeet=player.position.y-.02;
   const wasStandingSurface=isOnPlatform(player.position.x,player.position.z);
-  const wasGrounded=wasStandingSurface!==null&&Math.abs(previousFeet-wasStandingSurface)<.14&&velocity.y<=.1;
+  const wasGrounded=spawning||(wasStandingSurface!==null&&Math.abs(previousFeet-wasStandingSurface)<.14&&velocity.y<=.1);
   if(wasGrounded){
     velocity.y=0;
-    if(keys.Space){velocity.y=9.5;keys.Space=false;}
+    if(keys.Space&&!spawning){velocity.y=9.5;keys.Space=false;}
   }else{
     velocity.y-=24*dt;
   }
