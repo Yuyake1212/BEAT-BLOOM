@@ -8,7 +8,7 @@ let renderer, scene, camera, player, clock, frame = 0, started = false, yaw = 0,
 const keys = Object.create(null), touch = Object.create(null);
 const velocity = new THREE.Vector3();
 const platforms = [];
-const WORLD_UP = new THREE.Vector3(0,1,0);
+const obstacles = [];
 let hp = 100;
 
 function showHub(){
@@ -65,14 +65,18 @@ function makeIsland(x,z,r,topY,main=false){
   rim.rotation.x=Math.PI/2;rim.position.y=-.05;group.add(rim);
   platforms.push({type:'circle',x,z,r:r*.91,y:topY+0.05});
   if(main){
-    addTree(group,0,1.5,0,7,0x397452);
-    addRock(group,-8,1.2,5,2.7);addRock(group,8,1.2,-5,2.2);
+    addTree(group,-6,1.5,-4,7,0x397452);
+    registerObstacle(x-6,z-4,1.05);
+    addRock(group,-8,1.2,5,2.7);registerObstacle(x-8,z+5,2.35);
+    addRock(group,8,1.2,-5,2.2);registerObstacle(x+8,z-5,1.95);
   }else{
     addTree(group,0,1.5,0,4.2,0x3d7954);
-    addRock(group,3,1.1,2,1.8);
+    registerObstacle(x,z,0.9);
+    addRock(group,3,1.1,2,1.8);registerObstacle(x+3,z+2,1.55);
   }
   return group;
 }
+function registerObstacle(x,z,r){obstacles.push({x,z,r});}
 function addTree(parent,x,y,z,h,color){
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.55,h*.52,6),new THREE.MeshStandardMaterial({color:0x76533e,roughness:1}));
   trunk.position.set(x,y+h*.25,z);parent.add(trunk);
@@ -83,19 +87,23 @@ function addRock(parent,x,y,z,size){
   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(size,0),new THREE.MeshStandardMaterial({color:0x89908c,roughness:1,flatShading:true}));
   rock.position.set(x,y+size*.35,z);rock.rotation.set(.2,.7,.1);parent.add(rock);
 }
-function addBridge(ax,az,bx,bz,y){
-  const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),angle=Math.atan2(dz,dx);
-  const bridge=new THREE.Mesh(new THREE.BoxGeometry(len,0.65,3.1),new THREE.MeshStandardMaterial({color:0x9a8064,roughness:.9}));
-  bridge.position.set((ax+bx)/2,y,(az+bz)/2);bridge.rotation.y=-angle;scene.add(bridge);
+function addBridge(ax,az,bx,bz,ay,by){
+  const dx=bx-ax,dz=bz-az,dy=by-ay,len=Math.hypot(dx,dy,dz);
+  const direction=new THREE.Vector3(dx,dy,dz).normalize();
+  const center=new THREE.Vector3((ax+bx)/2,(ay+by)/2,(az+bz)/2);
+  const bridge=new THREE.Mesh(new THREE.BoxGeometry(len,.62,3.1),new THREE.MeshStandardMaterial({color:0x9a8064,roughness:.9}));
+  bridge.position.copy(center);
+  bridge.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),direction);
+  scene.add(bridge);
   const railMat=new THREE.MeshStandardMaterial({color:0x5c4b42,roughness:1});
   for(const side of [-1,1]){
     const rail=new THREE.Mesh(new THREE.BoxGeometry(len,.42,.22),railMat);
-    rail.position.set((ax+bx)/2,y+.48,(az+bz)/2);
-    rail.rotation.y=-angle;
-    const offsetX=Math.sin(angle)*side*1.45,offsetZ=-Math.cos(angle)*side*1.45;
-    rail.position.x+=offsetX;rail.position.z+=offsetZ;scene.add(rail);
+    rail.position.copy(center).add(new THREE.Vector3(0,.48,0));
+    rail.quaternion.copy(bridge.quaternion);
+    rail.position.add(new THREE.Vector3(0,0,side*1.48).applyQuaternion(bridge.quaternion));
+    scene.add(rail);
   }
-  platforms.push({type:'bridge',ax,az,bx,bz,y:y+.33,width:1.9});
+  platforms.push({type:'bridge',ax,az,bx,bz,ay:ay+.31,by:by+.31,width:1.35});
 }
 function buildArena(){
   makeIsland(0,0,19,10,true);
@@ -103,7 +111,7 @@ function buildArena(){
   for(let i=0;i<8;i++){
     const a=i*Math.PI/4-Math.PI/2,x=Math.cos(a)*ring,z=Math.sin(a)*ring;
     makeIsland(x,z,9,13,false);
-    addBridge(0,0,x*.79,z*.79,11.6);
+    addBridge(0,0,x*.79,z*.79,10.35,13.35);
   }
   const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.42});
   for(let i=0;i<24;i++){
@@ -117,7 +125,6 @@ function buildArena(){
   const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshStandardMaterial({color:0xf0c8a6,roughness:.8}));
   head.position.y=1.95;player.add(head);
   player.position.set(0,11.75,0);player.visible=thirdPerson;scene.add(player);
-  platforms.push({type:'circle',x:0,z:0,r:17.2,y:10.05});
   $('arenaStatus').textContent='FOUNDATION BUILD · 8 ISLANDS + CENTRAL ISLAND';
 }
 function resize(){
@@ -144,19 +151,31 @@ document.querySelectorAll('[data-arena-move]').forEach(btn=>{
 $('arenaJump').addEventListener('pointerdown',e=>{e.preventDefault();keys.Space=true;});
 $('arenaJump').addEventListener('pointerup',()=>keys.Space=false);
 function isOnPlatform(x,z){
+  let best=null;
   for(const p of platforms){
-    if(p.type==='circle'&&Math.hypot(x-p.x,z-p.z)<=p.r)return p.y;
-    if(p.type==='bridge'){
+    if(p.type==='circle'&&Math.hypot(x-p.x,z-p.z)<=p.r){
+      if(best===null||p.y>best)best=p.y;
+    }else if(p.type==='bridge'){
       const dx=p.bx-p.ax,dz=p.bz-p.az,l2=dx*dx+dz*dz;
       const t=THREE.MathUtils.clamp(((x-p.ax)*dx+(z-p.az)*dz)/l2,0,1);
       const px=p.ax+t*dx,pz=p.az+t*dz;
-      if(Math.hypot(x-px,z-pz)<=p.width)return p.y;
+      if(Math.hypot(x-px,z-pz)<=p.width){
+        const y=THREE.MathUtils.lerp(p.ay,p.by,t);
+        if(best===null||y>best)best=y;
+      }
     }
   }
-  return null;
+  return best;
+}
+function collidesWithObstacle(x,z){
+  const playerRadius=.62;
+  return obstacles.some(o=>{
+    const dx=x-o.x,dz=z-o.z,min=o.r+playerRadius;
+    return dx*dx+dz*dz<min*min;
+  });
 }
 function update(dt){
-  const forward=(keys.KeyW||keys.ArrowUp||touch.forward?1:0)-(keys.KeyS||keys.ArrowDown||touch.back?1:0);
+  const forward=(keys.KeyS||keys.ArrowDown||touch.back?1:0)-(keys.KeyW||keys.ArrowUp||touch.forward?1:0);
   const side=(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0);
   const speed=(keys.ShiftLeft||keys.ShiftRight?15:9);
   const move=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
@@ -169,7 +188,11 @@ function update(dt){
   const grounded=platformY!==null&&player.position.y<=platformY+1.76;
   if(grounded){player.position.y=platformY+1.76;if(velocity.y<0)velocity.y=0;if(keys.Space){velocity.y=9.5;keys.Space=false;}}
   else velocity.y-=24*dt;
-  player.position.x+=velocity.x*dt;player.position.z+=velocity.z*dt;player.position.y+=velocity.y*dt;
+  const nextX=player.position.x+velocity.x*dt;
+  const nextZ=player.position.z+velocity.z*dt;
+  if(!collidesWithObstacle(nextX,player.position.z))player.position.x=nextX;else velocity.x=0;
+  if(!collidesWithObstacle(player.position.x,nextZ))player.position.z=nextZ;else velocity.z=0;
+  player.position.y+=velocity.y*dt;
   if(player.position.y < -65){
     // Stage-one safety reset: combat/final elimination rules arrive in a later update.
     player.position.set(0,12,0);velocity.set(0,0,0);
