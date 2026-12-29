@@ -257,12 +257,14 @@ function loadTreeModel(){
   });
 }
 
+// エリアごとに役割を分けた配置。森・花の草地・岩の展望地を作り、
+ // 中央の大木へ向かう石畳の小径で景色をつなぐ。
 const environmentPacks = [
-  {name:'Trees',file:'Trees%20by%20Quaternius%20-%20etFGNvsiFv.glb',size:10,kind:'tree',maxParts:5,places:[[-34,-22],[43,-31],[2,42],[-49,5],[48,17]]},
-  {name:'Flowers',file:'Flowers%20by%20Quaternius%20-%20NBUxHir6FJ.glb',size:1.7,kind:'flower',maxParts:8,places:[[-24,-12],[-12,-34],[8,-39],[39,-7],[31,28],[-35,24],[4,16],[-4,48]]},
-  {name:'Grass',file:'Grass%20by%20Quaternius%20-%20UGTOzcO3P2.glb',size:2.2,kind:'grass',maxParts:10,places:[[-43,-2],[-20,38],[22,39],[48,8],[2,-49],[-8,25],[16,48],[-50,-20],[50,-40],[0,-52]]},
-  {name:'Rocks',file:'Rocks%20by%20Quaternius%20-%20gYhoEOKItJ.glb',size:4.5,kind:'rock',maxParts:7,places:[[-48,-27],[-43,31],[48,30],[51,-19],[-58,8],[35,48],[8,-58]]},
-  {name:'Stone Path',file:'Rock%20Path%20Round%20Small%20by%20Quaternius%20-%20QnRnpe7dd0.glb',size:1.8,kind:'path',maxParts:14,places:[]}
+  {name:'Trees',file:'Trees%20by%20Quaternius%20-%20etFGNvsiFv.glb',size:11.5,kind:'tree',maxParts:5,places:[[-39,-25],[-51,-18],[-35,-42],[-21,-39],[-48,-39]]},
+  {name:'Flowers',file:'Flowers%20by%20Quaternius%20-%20NBUxHir6FJ.glb',size:1.45,kind:'flower',maxParts:8,places:[[34,27],[40,31],[28,35],[45,23],[35,39],[22,29],[43,39],[29,20]]},
+  {name:'Grass',file:'Grass%20by%20Quaternius%20-%20UGTOzcO3P2.glb',size:2.0,kind:'grass',maxParts:10,places:[[30,24],[38,25],[25,32],[43,34],[32,42],[19,25],[47,29],[39,43],[24,40],[48,20]]},
+  {name:'Rocks',file:'Rocks%20by%20Quaternius%20-%20gYhoEOKItJ.glb',size:4.1,kind:'rock',maxParts:7,places:[[-57,18],[-61,24],[-52,30],[-46,25],[-56,36],[-39,29],[-63,12]]},
+  {name:'Stone Path',file:'Rock%20Path%20Round%20Small%20by%20Quaternius%20-%20QnRnpe7dd0.glb',size:1.65,kind:'path',maxParts:14,places:[]}
 ];
 
 function subtreeHasMesh(node){
@@ -294,7 +296,7 @@ function registerObstacle(object,kind,x,z,targetSize){
   collisionObstacles.push({x,z,radius});
 }
 
-function placePackPart(part,targetSize,x,z,groundY,kind,index){
+function placePackPart(part,targetSize,x,z,groundY,kind,index,rotationY=0){
   part.updateMatrixWorld(true);
   const instance=part.clone(true);
   part.matrixWorld.decompose(instance.position,instance.quaternion,instance.scale);
@@ -304,7 +306,7 @@ function placePackPart(part,targetSize,x,z,groundY,kind,index){
   const dims=before.getSize(new THREE.Vector3());
   const maxDim=Math.max(dims.x,dims.y,dims.z)||1;
   instance.scale.multiplyScalar(targetSize/maxDim);
-  instance.rotation.y+=(index*2.3999632297)%(Math.PI*2);
+  instance.rotation.y+=rotationY;
   instance.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(instance);
   const center=bounds.getCenter(new THREE.Vector3());
@@ -343,10 +345,18 @@ function loadEnvironmentPacks(){
       parts.forEach((part,index)=>{
         const isPath=pack.kind==='path';
         let spot;
+        let pathAngle=0;
         if(isPath){
+          // 緩やかなS字の小径。直線ではなく、森の縁を回って大木の前へ。
           const t=(index+1)/(parts.length+1);
-          const x=THREE.MathUtils.lerp(spawn.x,24,t)+Math.sin(t*Math.PI)*2.5;
-          const z=THREE.MathUtils.lerp(spawn.z,-18,t)+Math.sin(t*Math.PI*2)*1.5;
+          const controlX=(spawn.x+24)*0.5-13;
+          const controlZ=(spawn.z-18)*0.5-8;
+          const u=1-t;
+          const x=u*u*spawn.x+2*u*t*controlX+t*t*24;
+          const z=u*u*spawn.z+2*u*t*controlZ+t*t*(-18);
+          const tx=2*u*(controlX-spawn.x)+2*t*(24-controlX);
+          const tz=2*u*(controlZ-spawn.z)+2*t*(-18-controlZ);
+          pathAngle=Math.atan2(tx,tz);
           const ground=getGroundInfo(x,z,islandBounds.max.y+40);
           if(ground&&ground.slope<30)spot={x,z,y:ground.y+0.025};
         }else if(pack.places[index]){
@@ -355,8 +365,8 @@ function loadEnvironmentPacks(){
         }
         if(!spot && (pack.kind==='tree'||pack.kind==='rock')) spot=findSpot(pack.kind==='tree'?32:20,pack.kind==='tree'?63:60);
         if(!spot)return;
-        const variation=pack.kind==='tree'?random(.82,1.18):pack.kind==='rock'?random(.72,1.28):random(.8,1.2);
-        placePackPart(part,pack.size*variation,spot.x,spot.z,spot.y,pack.kind,index+1);
+        const variation=pack.kind==='tree'?random(.9,1.08):pack.kind==='rock'?random(.82,1.12):random(.9,1.1);
+        placePackPart(part,pack.size*variation,spot.x,spot.z,spot.y,pack.kind,index+1,isPath?pathAngle:random(0,Math.PI*2));
       });
       console.info(pack.name+': '+parts.length+'個のパーツを個別配置');
     },undefined,error=>{
