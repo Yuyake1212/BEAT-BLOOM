@@ -12,7 +12,7 @@ const obstacles = [];
 let hp = 100;
 const inventory=Array(10).fill(null);
 let selectedSlot=0, chests=[], eliminated=false, inventoryOpen=false;
-let thirdPersonWeapon=null, firstPersonWeapon=null, rightArm=null;
+let thirdPersonWeapon=null, firstPersonWeapon=null, rightArm=null, leftArm=null, leftLeg=null, rightLeg=null, characterRig=null, bodyMesh=null, headMesh=null;
 const itemDefs={sword:{name:'剣',icon:'⚔️'},shield:{name:'盾',icon:'🛡️'},potion:{name:'回復薬',icon:'🧪'},bomb:{name:'爆弾',icon:'💣'},bow:{name:'弓',icon:'🏹'},ammo:{name:'弾薬',icon:'◉'}};
 
 function showHub(){
@@ -72,7 +72,7 @@ function makeIsland(x,z,r,topY,main=false){
   underside.position.y=-11;underside.rotation.y=.18;group.add(underside);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(r*.91,.22,5,main?12:9),new THREE.MeshStandardMaterial({color:0xb6d39b,roughness:.9}));
   rim.rotation.x=Math.PI/2;rim.position.y=-.05;group.add(rim);
-  platforms.push({type:'circle',x,z,r:r*.91,y:topY+0.05});
+  platforms.push({type:'circle',x,z,r:r*.91,y:topY});
   if(main){
     addTree(group,-6,1.5,-4,7,0x397452);
     registerObstacle(x-6,z-4,1.05);
@@ -112,7 +112,7 @@ function addBridge(ax,az,bx,bz,ay,by){
     rail.position.add(new THREE.Vector3(0,0,side*1.48).applyQuaternion(bridge.quaternion));
     scene.add(rail);
   }
-  platforms.push({type:'bridge',ax,az,bx,bz,ay:ay+.31,by:by+.31,width:1.35});
+  platforms.push({type:'bridge',ax,az,bx,bz,ay:ay+.31,by:by+.31,width:1.48});
 }
 function makeHeldWeapon(kind){
   const root=new THREE.Group();
@@ -177,14 +177,19 @@ function buildArena(){
     const cloud=new THREE.Mesh(new THREE.SphereGeometry(2.5+(i%4),8,6),cloudMat);
     cloud.position.set(Math.cos(a)*r,8+(i%6)*5,Math.sin(a)*r);cloud.scale.y=.35;scene.add(cloud);
   }
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1,5,9),new THREE.MeshStandardMaterial({color:0x6da8ed,roughness:.48,metalness:.12}));
-  body.position.y=.9;
-  player=new THREE.Group();player.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshStandardMaterial({color:0xf0c8a6,roughness:.8}));
-  head.position.y=1.95;player.add(head);
-  player.position.set(0,11.75,0);player.visible=thirdPerson;scene.add(player);
+  player=new THREE.Group();
+  characterRig=new THREE.Group();player.add(characterRig);
+  bodyMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1,5,9),new THREE.MeshStandardMaterial({color:0x6da8ed,roughness:.48,metalness:.12}));
+  bodyMesh.position.y=.9;characterRig.add(bodyMesh);
+  headMesh=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshStandardMaterial({color:0xf0c8a6,roughness:.8}));
+  headMesh.position.y=1.95;characterRig.add(headMesh);
   const armMat=new THREE.MeshStandardMaterial({color:0x6da8ed,roughness:.55});
-  rightArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);rightArm.position.set(.55,1.25,-.08);rightArm.rotation.z=-.28;player.add(rightArm);
+  const legMat=new THREE.MeshStandardMaterial({color:0x354d70,roughness:.65});
+  rightArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);rightArm.position.set(.55,1.25,-.08);rightArm.rotation.z=-.28;characterRig.add(rightArm);
+  leftArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);leftArm.position.set(-.55,1.25,-.08);leftArm.rotation.z=.28;characterRig.add(leftArm);
+  leftLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);leftLeg.position.set(-.22,.36,0);characterRig.add(leftLeg);
+  rightLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);rightLeg.position.set(.22,.36,0);characterRig.add(rightLeg);
+  player.position.set(0,10.02,0);player.visible=thirdPerson;scene.add(player);
   $('arenaStatus').textContent='FOUNDATION BUILD · 8 ISLANDS + CENTRAL ISLAND';
   updateHud();
   createChest(10,0,10.15);createChest(-10,1,10.15);
@@ -198,7 +203,7 @@ function createChest(x,z,y){
  const base=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.05,1.25),wood);base.position.y=.52;group.add(base);
  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.86,.42,1.3),wood);lid.position.y=1.23;group.add(lid);
  const band=new THREE.Mesh(new THREE.BoxGeometry(.2,1.12,1.32),gold);band.position.y=.61;group.add(band);
- scene.add(group);chests.push({group,x,z,y,opened:false});
+ scene.add(group);chests.push({group,lid,x,z,y,opened:false,openProgress:0});
 }
 function setupInventory(){inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};renderInventory();updateHeldWeapon();}
 function renderInventory(){
@@ -217,8 +222,8 @@ function addItem(id,count=1){
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;$('arenaInventory').hidden=!inventoryOpen;if(inventoryOpen&&document.pointerLockElement)document.exitPointerLock();}
 function updateHud(){$('arenaHpText').textContent=Math.ceil(hp)+' / 100';$('arenaHpBar').style.width=Math.max(0,hp)+'%';}
 function eliminate(reason){if(eliminated)return;eliminated=true;hp=0;updateHud();velocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();$('arenaDeathReason').textContent=reason;$('arenaDeath').hidden=false;$('arenaStatus').textContent='ELIMINATED';}
-function resetRound(){eliminated=false;hp=100;player.position.set(0,11.75,0);velocity.set(0,0,0);chests.forEach(c=>{c.opened=false;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
-function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;nearest.group.visible=false;const pool=['sword','shield','potion','bomb','bow','ammo'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
+function resetRound(){eliminated=false;hp=100;player.position.set(0,10.02,0);velocity.set(0,0,0);chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
+function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;const pool=['sword','shield','potion','bomb','bow','ammo'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
 
 function resize(){
   if(!renderer||!viewport)return;
@@ -280,7 +285,7 @@ function update(dt){
   if(wish.lengthSq()>0)wish.normalize().multiplyScalar(speed);
   velocity.x=THREE.MathUtils.damp(velocity.x,wish.x,10,dt);
   velocity.z=THREE.MathUtils.damp(velocity.z,wish.z,10,dt);
-  const previousFeet=player.position.y-1.76;
+  const previousFeet=player.position.y-.02;
   const wasStandingSurface=isOnPlatform(player.position.x,player.position.z);
   const wasGrounded=wasStandingSurface!==null&&Math.abs(previousFeet-wasStandingSurface)<.14&&velocity.y<=.1;
   if(wasGrounded){
@@ -295,15 +300,33 @@ function update(dt){
   if(!collidesWithObstacle(player.position.x,nextZ))player.position.z=nextZ;else velocity.z=0;
   const nextY=player.position.y+velocity.y*dt;
   const landingSurface=isOnPlatform(player.position.x,player.position.z);
-  const nextFeet=nextY-1.76;
+  const nextFeet=nextY-.02;
   const crossedSurface=landingSurface!==null&&velocity.y<=0&&previousFeet>=landingSurface-.14&&nextFeet<=landingSurface+.08;
   if(crossedSurface){
-    player.position.y=landingSurface+1.76;
+    player.position.y=landingSurface+.02;
     velocity.y=0;
   }else{
     player.position.y=nextY;
   }
   if(player.position.y < -18)eliminate('島から落下しました');
+  const animTime=clock.elapsedTime;
+  const horizontalSpeed=Math.hypot(velocity.x,velocity.z);
+  const stride=Math.sin(animTime*10)*Math.min(1,horizontalSpeed/3.5);
+  const airborne=Math.abs(velocity.y)>.55;
+  if(characterRig){
+    characterRig.position.y=Math.sin(animTime*2.4)*.018+(horizontalSpeed>.5?Math.abs(Math.sin(animTime*10))*.035:0);
+    characterRig.rotation.z=THREE.MathUtils.damp(characterRig.rotation.z,-Math.sign(velocity.x*Math.cos(yaw)-velocity.z*Math.sin(yaw))*.035*Math.min(1,horizontalSpeed/5),8,dt);
+    leftLeg.rotation.x=airborne?-.42:stride*.62;rightLeg.rotation.x=airborne?.58:-stride*.62;
+    leftArm.rotation.x=airborne?-.65:-stride*.42;rightArm.rotation.x=airborne?-.85:stride*.42;
+    rightArm.rotation.z=-.28+(airborne?-.12:0);
+    headMesh.rotation.x=airborne?-.06:Math.sin(animTime*1.4)*.012;
+  }
+  if(thirdPersonWeapon)thirdPersonWeapon.rotation.z=-.18+Math.sin(animTime*10)*Math.min(.08,horizontalSpeed*.008);
+  if(firstPersonWeapon)firstPersonWeapon.rotation.z=-.18+Math.sin(animTime*10)*Math.min(.035,horizontalSpeed*.004);
+  for(const chest of chests){
+    if(chest.opened)chest.openProgress=Math.min(1,chest.openProgress+dt*3.2);
+    chest.lid.rotation.x=-chest.openProgress*1.45;
+  }
   let near=false;for(const c of chests){if(!c.opened&&Math.hypot(player.position.x-c.x,player.position.z-c.z)<5)near=true;}$('arenaInteract').style.display=near?'block':'none';
   player.rotation.y=yaw;
   const eye=player.position.clone().add(new THREE.Vector3(0,thirdPerson?2.15:1.55,0));
