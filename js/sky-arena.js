@@ -72,16 +72,16 @@ function makeIsland(x,z,r,topY,main=false){
   underside.position.y=-11;underside.rotation.y=.18;group.add(underside);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(r*.91,.22,5,main?12:9),new THREE.MeshStandardMaterial({color:0xb6d39b,roughness:.9}));
   rim.rotation.x=Math.PI/2;rim.position.y=-.05;group.add(rim);
-  platforms.push({type:'circle',x,z,r:r*.91,y:topY});
+  platforms.push({type:'circle',x,z,r:r-.62,y:topY});
   if(main){
     addTree(group,-6,1.5,-4,7,0x397452);
     registerObstacle(x-6,z-4,1.05);
-    addRock(group,-8,1.2,5,2.7);registerObstacle(x-8,z+5,2.35);
-    addRock(group,8,1.2,-5,2.2);registerObstacle(x+8,z-5,1.95);
+    addRock(group,-8,1.2,5,2.7);registerObstacle(x-8,z+5,2.7);
+    addRock(group,8,1.2,-5,2.2);registerObstacle(x+8,z-5,2.2);
   }else{
     addTree(group,0,1.5,0,4.2,0x3d7954);
     registerObstacle(x,z,0.9);
-    addRock(group,3,1.1,2,1.8);registerObstacle(x+3,z+2,1.55);
+    addRock(group,3,1.1,2,1.8);registerObstacle(x+3,z+2,1.8);
   }
   return group;
 }
