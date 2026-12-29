@@ -147,7 +147,7 @@ function createChest(x,z,y){
 function setupInventory(){inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};renderInventory();}
 function renderInventory(){
  const slot=(entry,i)=>{const d=entry?itemDefs[entry.id]:null;return '<button class="arena-slot '+(i===selectedSlot?'active':'')+'" data-slot="'+i+'"><span class="slot-key">'+(i<9?i+1:0)+'</span><span class="slot-icon">'+(d?d.icon:'')+'</span><span class="slot-name">'+(d?d.name:'空')+(entry&&entry.count>1?' ×'+entry.count:'')+'</span></button>';};
- $('arenaHotbar').innerHTML=inventory.slice(0,5).map(slot).join('');
+ $('arenaHotbar').innerHTML=inventory.slice(0,9).map(slot).join('');
  $('arenaInventoryGrid').innerHTML=inventory.map(slot).join('');
  document.querySelectorAll('#arenaHotbar [data-slot],#arenaInventoryGrid [data-slot]').forEach(b=>b.addEventListener('click',()=>selectSlot(Number(b.dataset.slot))));
 }
