@@ -303,7 +303,7 @@ function addItem(id,count=1){
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;$('arenaInventory').hidden=!inventoryOpen;if(inventoryOpen&&document.pointerLockElement)document.exitPointerLock();}
 function updateHud(){$('arenaHpText').textContent=Math.ceil(hp)+' / 100';$('arenaHpBar').style.width=Math.max(0,hp)+'%';}
 function eliminate(reason){if(eliminated)return;eliminated=true;hp=0;updateHud();velocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();$('arenaDeathReason').textContent=reason;$('arenaDeath').hidden=false;$('arenaStatus').textContent='ELIMINATED';}
-function resetRound(){eliminated=false;hp=100;const spawnSurface=isOnPlatform(0,0);player.position.set(0,(spawnSurface===null?10:spawnSurface)+.02,0);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
+function resetRound(){eliminated=false;hp=100;playerAttackTime=0;playerAttackCooldown=0;cpus.forEach(c=>scene.remove(c.group));spawnCpus();const spawnSurface=isOnPlatform(0,0);player.position.set(0,(spawnSurface===null?10:spawnSurface)+.02,0);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
 function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;const pool=['sword','shield','potion','bomb','bow','ammo'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
 
 function resize(){
@@ -366,6 +366,7 @@ function update(dt){
     if(spawnSurface!==null)player.position.y=spawnSurface+.02;
     velocity.set(0,0,0);
     spawnSettle=Math.max(0,spawnSettle-dt);
+    if(spawnSettle===0)updateCpuStatus();
   }
   const forward=spawning?0:(keys.KeyS||keys.ArrowDown||touch.back?1:0)-(keys.KeyW||keys.ArrowUp||touch.forward?1:0);
   const side=spawning?0:(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0);
