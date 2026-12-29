@@ -10,6 +10,7 @@ const velocity = new THREE.Vector3();
 const platforms = [];
 const obstacles = [];
 let hp = 100, spawnSettle = 0;
+let cpus = [], playerAttackTime = 0, playerAttackCooldown = 0;
 const arenaBgm = new Audio('../sky-arena-bgm.mp3');
 arenaBgm.loop = true;
 arenaBgm.volume = 0.38;
@@ -118,7 +119,7 @@ function addBridge(ax,az,bx,bz,ay,by){
     rail.position.add(new THREE.Vector3(0,0,side*1.48).applyQuaternion(bridge.quaternion));
     scene.add(rail);
   }
-  platforms.push({type:'bridge',ax,az,bx,bz,ay:ay+.31,by:by+.31,width:1.48});
+  platforms.push({type:'bridge',ax,az,bx,bz,ay:ay+.31,by:by+.31,width:1.78});
 }
 function makeHeldWeapon(kind){
   const root=new THREE.Group();
@@ -175,7 +176,7 @@ function buildArena(){
   for(let i=0;i<8;i++){
     const a=i*Math.PI/4-Math.PI/2,x=Math.cos(a)*ring,z=Math.sin(a)*ring;
     makeIsland(x,z,9,13,false);
-    addBridge(0,0,x*.79,z*.79,10.35,13.35);
+    addBridge(x*.43,z*.43,x*.79,z*.79,9.69,12.69);
   }
   const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.42});
   for(let i=0;i<24;i++){
@@ -191,21 +192,91 @@ function buildArena(){
   headMesh.position.y=1.95;characterRig.add(headMesh);
   const armMat=new THREE.MeshStandardMaterial({color:0x6da8ed,roughness:.55});
   const legMat=new THREE.MeshStandardMaterial({color:0x354d70,roughness:.65});
-  rightArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);rightArm.position.set(.55,1.25,-.08);rightArm.rotation.z=-.28;characterRig.add(rightArm);
-  leftArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);leftArm.position.set(-.55,1.25,-.08);leftArm.rotation.z=.28;characterRig.add(leftArm);
-  leftLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);leftLeg.position.set(-.22,.36,0);characterRig.add(leftLeg);
-  rightLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);rightLeg.position.set(.22,.36,0);characterRig.add(rightLeg);
+  rightArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);rightArm.name='rightArm';rightArm.position.set(.55,1.25,-.08);rightArm.rotation.z=-.28;characterRig.add(rightArm);
+  leftArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);leftArm.name='leftArm';leftArm.position.set(-.55,1.25,-.08);leftArm.rotation.z=.28;characterRig.add(leftArm);
+  leftLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);leftLeg.name='leftLeg';leftLeg.position.set(-.22,.36,0);characterRig.add(leftLeg);
+  rightLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);rightLeg.name='rightLeg';rightLeg.position.set(.22,.36,0);characterRig.add(rightLeg);
+  spawnCpus();
   const spawnSurface=isOnPlatform(0,0);
   player.position.set(0,(spawnSurface===null?10:spawnSurface)+.02,0);
   spawnSettle=1.25;velocity.set(0,0,0);
   player.visible=thirdPerson;scene.add(player);
   $('arenaStatus').textContent=spawnSurface===null?'SPAWN ERROR · FLOOR NOT FOUND':'SPAWN CHECK · CENTRAL ISLAND '+spawnSurface.toFixed(2);
-  $('arenaStatus').textContent='FOUNDATION BUILD · 8 ISLANDS + CENTRAL ISLAND';
   updateHud();
   createChest(10,0,10.15);createChest(-10,1,10.15);
   for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2;createChest(Math.cos(a)*42,Math.sin(a)*42,13.15);}
 }
 
+function spawnCpus(){
+  cpus=[];
+  const starts=[[7,5],[-7,0],[0,7],[0,-7]];
+  starts.forEach((p,i)=>{
+    const group=new THREE.Group();
+    const rig=characterRig.clone(true);
+    rig.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.color&&o.material.color.getHex()===0x6da8ed)o.material.color.set([0xd66d72,0xd6a84d,0x8d79d8,0x4caaa0][i]);}});
+    group.add(rig);group.position.set(p[0],10.02,p[1]);scene.add(group);
+    const sword=makeHeldWeapon('sword');sword.position.set(.66,1.12,-.22);sword.rotation.set(.12,0,-.18);rig.add(sword);
+    cpus.push({group,rig,rightArm:rig.getObjectByName('rightArm'),leftArm:rig.getObjectByName('leftArm'),leftLeg:rig.getObjectByName('leftLeg'),rightLeg:rig.getObjectByName('rightLeg'),sword,hp:100,cooldown:1+i*.25,attackTime:0,hitFlash:0,alive:true,id:i+1});
+  });
+  updateCpuStatus();
+}
+function updateCpuStatus(){
+  const alive=cpus.filter(c=>c.alive).length;
+  $('arenaStatus').textContent=alive?('CPU BATTLE · '+alive+' ENEMIES REMAINING'):'VICTORY · ALL CPU DEFEATED';
+}
+function performPlayerAttack(){
+  if(eliminated||inventoryOpen||playerAttackCooldown>0)return;
+  const held=inventory[selectedSlot]?.id;
+  if(!['sword','axe'].includes(held)){ $('arenaStatus').textContent='剣または斧を選択してください';return; }
+  playerAttackCooldown=.58;playerAttackTime=.38;
+  const fx=Math.sin(yaw),fz=Math.cos(yaw);
+  let target=null,best=3.65;
+  for(const cpu of cpus){
+    if(!cpu.alive)continue;
+    const dx=cpu.group.position.x-player.position.x,dz=cpu.group.position.z-player.position.z;
+    const dist=Math.hypot(dx,dz);
+    const facing=(dx*fx+dz*fz)/(dist||1);
+    if(dist<best&&facing>.18){best=dist;target=cpu;}
+  }
+  if(target){
+    target.hp=Math.max(0,target.hp-34);target.hitFlash=.2;
+    const dx=target.group.position.x-player.position.x,dz=target.group.position.z-player.position.z,d=Math.hypot(dx,dz)||1;
+    target.group.position.x+=dx/d*1.15;target.group.position.z+=dz/d*1.15;
+    $('arenaStatus').textContent='HIT! · CPU '+target.id+' HP '+target.hp;
+    if(target.hp<=0){target.alive=false;scene.remove(target.group);updateCpuStatus();}
+  }else $('arenaStatus').textContent='攻撃 · MISS';
+}
+function updateCpus(dt){
+  for(const cpu of cpus){
+    if(!cpu.alive)continue;
+    cpu.cooldown=Math.max(0,cpu.cooldown-dt);cpu.attackTime=Math.max(0,cpu.attackTime-dt);cpu.hitFlash=Math.max(0,cpu.hitFlash-dt);
+    const dx=player.position.x-cpu.group.position.x,dz=player.position.z-cpu.group.position.z,dist=Math.hypot(dx,dz)||1;
+    const fx=dx/dist,fz=dz/dist;
+    cpu.group.rotation.y=Math.atan2(fx,fz);
+    if(dist>2.25){
+      const speed=3.15,step=Math.min(speed*dt,dist-2.0);
+      let nx=cpu.group.position.x+fx*step,nz=cpu.group.position.z+fz*step;
+      if(collidesWithObstacle(nx,nz)){
+        const candidates=[[-fz,fx],[fz,-fx]];
+        for(const v of candidates){const tx=cpu.group.position.x+v[0]*step,tz=cpu.group.position.z+v[1]*step;if(!collidesWithObstacle(tx,tz)&&isOnPlatform(tx,tz)!==null){nx=tx;nz=tz;break;}}
+      }
+      if(!collidesWithObstacle(nx,nz)&&isOnPlatform(nx,nz)!==null){cpu.group.position.x=nx;cpu.group.position.z=nz;}
+    }else if(cpu.cooldown<=0){
+      cpu.cooldown=1.35;cpu.attackTime=.42;hp=Math.max(0,hp-11);updateHud();
+      player.position.x+=fx*.38;player.position.z+=fz*.38;
+      $('arenaStatus').textContent='CPU '+cpu.id+' の攻撃 · HP '+hp;
+      if(hp<=0)eliminate('CPUに倒されました');
+    }
+    const t=clock.elapsedTime*8;
+    const moving=dist>2.3;
+    cpu.leftLeg.rotation.x=moving?Math.sin(t+cpu.id)*.48:0;
+    cpu.rightLeg.rotation.x=moving?-Math.sin(t+cpu.id)*.48:0;
+    cpu.leftArm.rotation.x=moving?-Math.sin(t+cpu.id)*.28:0;
+    cpu.rightArm.rotation.x=cpu.attackTime>0?-.9+Math.sin((.42-cpu.attackTime)/.42*Math.PI)*-.8:(moving?Math.sin(t+cpu.id)*.2:0);
+    cpu.sword.rotation.z=cpu.attackTime>0?-.9:Math.sin(t)*.04;
+    cpu.rig.traverse(o=>{if(o.isMesh&&o.material?.color){if(cpu.hitFlash>0&&o.material.emissive)o.material.emissive.setHex(0x661111);else if(o.material.emissive)o.material.emissive.setHex(0x000000);}});
+  }
+}
 function createChest(x,z,y){
  const group=new THREE.Group();group.position.set(x,y,z);
  const wood=new THREE.MeshStandardMaterial({color:0x87552f,roughness:.85});
@@ -249,6 +320,8 @@ function onPointerMove(e){
 $('arenaCanvas').addEventListener('click',()=>{if(!pointerLocked&&$('arenaCanvas').requestPointerLock)$('arenaCanvas').requestPointerLock();});
 document.addEventListener('pointerlockchange',()=>{pointerLocked=document.pointerLockElement===$('arenaCanvas');$('arenaHelp').textContent=pointerLocked?'WASDで移動 · SPACEでジャンプ · ESCで解除':'画面をクリックして視点操作 · ESCで解除';});
 document.addEventListener('mousemove',onPointerMove);
+document.addEventListener('mousedown',e=>{if(e.button===0&&!screen.hidden&&pointerLocked)performPlayerAttack();});
+$('arenaAttack')?.addEventListener('pointerdown',e=>{e.preventDefault();performPlayerAttack();});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!screen.hidden)e.preventDefault();});
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
 document.addEventListener('keydown',e=>{if(screen.hidden||eliminated)return;if(e.code==='Tab'){e.preventDefault();toggleInventory();}if(e.code==='Escape'&&inventoryOpen)toggleInventory(false);if(e.code==='KeyE')interactChest();if(/^Digit[1-9]$/.test(e.code))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Digit0')selectSlot(9);});
@@ -312,10 +385,19 @@ function update(dt){
   }else{
     velocity.y-=24*dt;
   }
-  const nextX=player.position.x+velocity.x*dt;
-  const nextZ=player.position.z+velocity.z*dt;
-  if(!collidesWithObstacle(nextX,player.position.z))player.position.x=nextX;else velocity.x=0;
-  if(!collidesWithObstacle(player.position.x,nextZ))player.position.z=nextZ;else velocity.z=0;
+  const horizontalDistance=Math.hypot(velocity.x*dt,velocity.z*dt);
+  const moveSteps=Math.max(1,Math.ceil(horizontalDistance/.2));
+  const stepX=velocity.x*dt/moveSteps,stepZ=velocity.z*dt/moveSteps;
+  for(let i=0;i<moveSteps;i++){
+    const nx=player.position.x+stepX,nz=player.position.z+stepZ;
+    const support=isOnPlatform(nx,nz);
+    const safeGround=!wasGrounded||(support!==null&&Math.abs(support-(player.position.y-.02))<1.05);
+    if(safeGround&&!collidesWithObstacle(nx,player.position.z))player.position.x=nx;else velocity.x=0;
+    const nz2=player.position.z+stepZ;
+    const support2=isOnPlatform(player.position.x,nz2);
+    const safeGround2=!wasGrounded||(support2!==null&&Math.abs(support2-(player.position.y-.02))<1.05);
+    if(safeGround2&&!collidesWithObstacle(player.position.x,nz2))player.position.z=nz2;else velocity.z=0;
+  }
   const nextY=player.position.y+velocity.y*dt;
   const landingSurface=isOnPlatform(player.position.x,player.position.z);
   const nextFeet=nextY-.02;
@@ -327,6 +409,8 @@ function update(dt){
     player.position.y=nextY;
   }
   if(player.position.y < -18)eliminate('島から落下しました');
+  playerAttackCooldown=Math.max(0,playerAttackCooldown-dt);playerAttackTime=Math.max(0,playerAttackTime-dt);
+  updateCpus(dt);
   const animTime=clock.elapsedTime;
   const horizontalSpeed=Math.hypot(velocity.x,velocity.z);
   const stride=Math.sin(animTime*10)*Math.min(1,horizontalSpeed/3.5);
@@ -336,11 +420,12 @@ function update(dt){
     characterRig.rotation.z=THREE.MathUtils.damp(characterRig.rotation.z,-Math.sign(velocity.x*Math.cos(yaw)-velocity.z*Math.sin(yaw))*.035*Math.min(1,horizontalSpeed/5),8,dt);
     leftLeg.rotation.x=airborne?-.42:stride*.62;rightLeg.rotation.x=airborne?.58:-stride*.62;
     leftArm.rotation.x=airborne?-.65:-stride*.42;rightArm.rotation.x=airborne?-.85:stride*.42;
-    rightArm.rotation.z=-.28+(airborne?-.12:0);
+    rightArm.rotation.z=-.28+(airborne?-.12:0)+(playerAttackTime>0?-.9*Math.sin((.38-playerAttackTime)/.38*Math.PI):0);
+    if(playerAttackTime>0)rightArm.rotation.x=-1.5*Math.sin((.38-playerAttackTime)/.38*Math.PI);
     headMesh.rotation.x=airborne?-.06:Math.sin(animTime*1.4)*.012;
   }
-  if(thirdPersonWeapon)thirdPersonWeapon.rotation.z=-.18+Math.sin(animTime*10)*Math.min(.08,horizontalSpeed*.008);
-  if(firstPersonWeapon)firstPersonWeapon.rotation.z=-.18+Math.sin(animTime*10)*Math.min(.035,horizontalSpeed*.004);
+  if(thirdPersonWeapon)thirdPersonWeapon.rotation.z=playerAttackTime>0?-.18-1.15*Math.sin((.38-playerAttackTime)/.38*Math.PI):-.18+Math.sin(animTime*10)*Math.min(.08,horizontalSpeed*.008);
+  if(firstPersonWeapon)firstPersonWeapon.rotation.z=playerAttackTime>0?-.18-1.15*Math.sin((.38-playerAttackTime)/.38*Math.PI):-.18+Math.sin(animTime*10)*Math.min(.035,horizontalSpeed*.004);
   for(const chest of chests){
     if(chest.opened)chest.openProgress=Math.min(1,chest.openProgress+dt*3.2);
     chest.lid.rotation.x=-chest.openProgress*1.45;
