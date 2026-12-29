@@ -12,6 +12,7 @@ const obstacles = [];
 let hp = 100;
 const inventory=Array(10).fill(null);
 let selectedSlot=0, chests=[], eliminated=false, inventoryOpen=false;
+let thirdPersonWeapon=null, firstPersonWeapon=null, rightArm=null;
 const itemDefs={sword:{name:'剣',icon:'⚔️'},shield:{name:'盾',icon:'🛡️'},potion:{name:'回復薬',icon:'🧪'},bomb:{name:'爆弾',icon:'💣'},bow:{name:'弓',icon:'🏹'},ammo:{name:'弾薬',icon:'◉'}};
 
 function showHub(){
@@ -26,6 +27,8 @@ $('arenaViewToggle')?.addEventListener('click',()=>{
   thirdPerson=!thirdPerson;
   $('arenaViewToggle').textContent=thirdPerson?'一人称に切替':'三人称に切替';
   player.visible=thirdPerson;
+  if(thirdPersonWeapon)thirdPersonWeapon.visible=thirdPerson;
+  if(firstPersonWeapon)firstPersonWeapon.visible=!thirdPerson;
 });
 $('arenaFullscreen')?.addEventListener('click',async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else await screen.requestFullscreen();}
@@ -40,6 +43,7 @@ function startArena(){
   scene.background=new THREE.Color(0x8db4d2);
   scene.fog=new THREE.Fog(0x8db4d2,130,330);
   camera=new THREE.PerspectiveCamera(76,1,.1,600);
+  camera.position.set(0,0,0);
   renderer=new THREE.WebGLRenderer({canvas:$('arenaCanvas'),antialias:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -109,6 +113,55 @@ function addBridge(ax,az,bx,bz,ay,by){
   }
   platforms.push({type:'bridge',ax,az,bx,bz,ay:ay+.31,by:by+.31,width:1.35});
 }
+function makeHeldWeapon(kind){
+  const root=new THREE.Group();
+  const metal=new THREE.MeshStandardMaterial({color:0xbfcbd4,metalness:.78,roughness:.28});
+  const darkMetal=new THREE.MeshStandardMaterial({color:0x384451,metalness:.65,roughness:.35});
+  const grip=new THREE.MeshStandardMaterial({color:0x65432f,roughness:.8});
+  const gold=new THREE.MeshStandardMaterial({color:0xd9ad55,metalness:.65,roughness:.3});
+  if(kind==='sword'){
+    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.48,8),grip);handle.position.y=-.08;root.add(handle);
+    const guard=new THREE.Mesh(new THREE.BoxGeometry(.58,.11,.16),gold);guard.position.y=.18;root.add(guard);
+    const blade=new THREE.Mesh(new THREE.BoxGeometry(.19,1.12,.075),metal);blade.position.y=.79;root.add(blade);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.135,.32,4),metal);tip.position.y=1.49;root.add(tip);
+  }else if(kind==='bow'){
+    const curve=new THREE.Mesh(new THREE.TorusGeometry(.55,.055,8,20,Math.PI*1.25),grip);
+    curve.rotation.z=-Math.PI*.63;root.add(curve);
+    const string=new THREE.Mesh(new THREE.BoxGeometry(.018,1.05,.018),metal);string.position.set(.02,.12,0);root.add(string);
+    const gripPart=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.3,8),gold);gripPart.position.y=-.02;root.add(gripPart);
+  }else if(kind==='bomb'){
+    const orb=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),new THREE.MeshStandardMaterial({color:0x343b43,roughness:.55}));root.add(orb);
+    const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.22,7),gold);fuse.position.y=.32;root.add(fuse);
+  }else if(kind==='axe'){
+    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.95,8),grip);handle.position.y=.25;root.add(handle);
+    const head=new THREE.Mesh(new THREE.BoxGeometry(.52,.4,.16),metal);head.position.set(.18,.7,0);root.add(head);
+  }else{
+    const placeholder=new THREE.Mesh(new THREE.BoxGeometry(.2,.5,.12),darkMetal);root.add(placeholder);
+  }
+  return root;
+}
+function updateHeldWeapon(){
+  const entry=inventory[selectedSlot];
+  const kind=entry?.id;
+  if(thirdPersonWeapon){player.remove(thirdPersonWeapon);thirdPersonWeapon=null;}
+  if(firstPersonWeapon){camera.remove(firstPersonWeapon);firstPersonWeapon=null;}
+  if(!kind||!['sword','bow','bomb','axe'].includes(kind))return;
+  thirdPersonWeapon=makeHeldWeapon(kind);
+  thirdPersonWeapon.position.set(.66,1.12,-.22);
+  thirdPersonWeapon.rotation.set(.12,0,-.18);
+  player.add(thirdPersonWeapon);
+  firstPersonWeapon=new THREE.Group();
+  const forearm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.14,.58,8),new THREE.MeshStandardMaterial({color:0x6da8ed,roughness:.55}));
+  forearm.rotation.z=-.48;forearm.position.set(-.02,-.22,.05);firstPersonWeapon.add(forearm);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshStandardMaterial({color:0xf0c8a6,roughness:.8}));
+  hand.position.set(.12,.02,-.02);firstPersonWeapon.add(hand);
+  const model=makeHeldWeapon(kind);model.position.set(.12,.12,-.04);model.scale.setScalar(.72);firstPersonWeapon.add(model);
+  firstPersonWeapon.position.set(.48,-.42,-.82);
+  firstPersonWeapon.rotation.set(-.22,.12,-.18);
+  camera.add(firstPersonWeapon);
+  firstPersonWeapon.visible=!thirdPerson;
+  thirdPersonWeapon.visible=thirdPerson;
+}
 function buildArena(){
   makeIsland(0,0,19,10,true);
   const ring=42;
@@ -129,6 +182,8 @@ function buildArena(){
   const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshStandardMaterial({color:0xf0c8a6,roughness:.8}));
   head.position.y=1.95;player.add(head);
   player.position.set(0,11.75,0);player.visible=thirdPerson;scene.add(player);
+  const armMat=new THREE.MeshStandardMaterial({color:0x6da8ed,roughness:.55});
+  rightArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);rightArm.position.set(.55,1.25,-.08);rightArm.rotation.z=-.28;player.add(rightArm);
   $('arenaStatus').textContent='FOUNDATION BUILD · 8 ISLANDS + CENTRAL ISLAND';
   updateHud();
   createChest(10,0,10.15);createChest(-10,1,10.15);
@@ -144,24 +199,24 @@ function createChest(x,z,y){
  const band=new THREE.Mesh(new THREE.BoxGeometry(.2,1.12,1.32),gold);band.position.y=.61;group.add(band);
  scene.add(group);chests.push({group,x,z,y,opened:false});
 }
-function setupInventory(){inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};renderInventory();}
+function setupInventory(){inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};renderInventory();updateHeldWeapon();}
 function renderInventory(){
  const slot=(entry,i)=>{const d=entry?itemDefs[entry.id]:null;return '<button class="arena-slot '+(i===selectedSlot?'active':'')+'" data-slot="'+i+'"><span class="slot-key">'+(i<9?i+1:0)+'</span><span class="slot-icon">'+(d?d.icon:'')+'</span><span class="slot-name">'+(d?d.name:'空')+(entry&&entry.count>1?' ×'+entry.count:'')+'</span></button>';};
  $('arenaHotbar').innerHTML=inventory.slice(0,9).map(slot).join('');
  $('arenaInventoryGrid').innerHTML=inventory.map(slot).join('');
  document.querySelectorAll('#arenaHotbar [data-slot],#arenaInventoryGrid [data-slot]').forEach(b=>b.addEventListener('click',()=>selectSlot(Number(b.dataset.slot))));
 }
-function selectSlot(i){selectedSlot=i;renderInventory();}
+function selectSlot(i){selectedSlot=i;renderInventory();updateHeldWeapon();}
 function addItem(id,count=1){
  const stack=inventory.findIndex(e=>e&&e.id===id&&!['sword','shield','bow'].includes(id));
  if(stack>=0)inventory[stack].count+=count;
  else{const empty=inventory.findIndex(e=>!e);if(empty<0){$('arenaStatus').textContent='インベントリがいっぱいです';return;}inventory[empty]={id,count};}
- renderInventory();$('arenaStatus').textContent=itemDefs[id].name+' を入手';
+ renderInventory();if(selectedSlot===inventory.findIndex(e=>e&&e.id===id))updateHeldWeapon();$('arenaStatus').textContent=itemDefs[id].name+' を入手';
 }
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;$('arenaInventory').hidden=!inventoryOpen;if(inventoryOpen&&document.pointerLockElement)document.exitPointerLock();}
 function updateHud(){$('arenaHpText').textContent=Math.ceil(hp)+' / 100';$('arenaHpBar').style.width=Math.max(0,hp)+'%';}
 function eliminate(reason){if(eliminated)return;eliminated=true;hp=0;updateHud();velocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();$('arenaDeathReason').textContent=reason;$('arenaDeath').hidden=false;$('arenaStatus').textContent='ELIMINATED';}
-function resetRound(){eliminated=false;hp=100;player.position.set(0,11.75,0);velocity.set(0,0,0);chests.forEach(c=>{c.opened=false;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
+function resetRound(){eliminated=false;hp=100;player.position.set(0,11.75,0);velocity.set(0,0,0);chests.forEach(c=>{c.opened=false;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
 function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;nearest.group.visible=false;const pool=['sword','shield','potion','bomb','bow','ammo'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
 
 function resize(){
