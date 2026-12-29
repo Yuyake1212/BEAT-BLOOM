@@ -34,7 +34,7 @@
         <span class="hub-card-art story-art"><span class="art-flower">✳</span><span class="art-stars">✦　·　✧</span></span>
         <span class="hub-card-copy"><small>STORY ADVENTURE · CHAPTER 01–02</small><b>STORY WORLD</b><span>選択で変わる、記憶と音楽の物語。</span><i>PLAY STORY　↗</i></span>
       </button>
-      <button class="hub-game-card sky-game-card" id="openSkyGame">
+      <button class="hub-game-card arena-game-card" id="openSkyArena"><span class="hub-card-art arena-art"><span class="arena-art-core"></span><span class="arena-art-ring"></span><span class="arena-art-stars">✦　✧　✦</span></span><span class="hub-card-copy"><small>3D SURVIVAL · UP TO 8 PLAYERS</small><b>SKY ARENA</b><span>空に浮かぶ島々で、生き残りをかけたバトル。</span><i>ENTER ARENA　↗</i></span></button>\n      <button class="hub-game-card sky-game-card" id="openSkyGame">
         <span class="hub-card-art sky-art"><span class="sky-art-island"></span><span class="sky-art-moon"></span><span class="sky-art-stars">✦　✧　·</span></span>
         <span class="hub-card-copy"><small>3D EXPLORATION · NEW WORLD</small><b>SKY ISLAND</b><span>浮島を歩き、秘密を見つける自由な旅。</span><i>EXPLORE　↗</i></span>
       </button>
@@ -58,7 +58,30 @@
     <div class="sky-bottom"><span>WASD 移動　SPACE ジャンプ　SHIFT ダッシュ</span><span>クリックでマウス視点操作</span></div>
   </main>
 
-  <header class="topbar story-topbar" id="storyTopbar" hidden>
+  <main class="arena-game-screen" id="arenaGameScreen" hidden>
+    <div class="arena-topbar">
+      <button class="arena-back" id="arenaBack">← ゲーム一覧</button>
+      <div class="arena-brand"><small>BEAT BLOOM · SURVIVAL BATTLE</small><b>SKY ARENA</b></div>
+      <div class="arena-actions"><button id="arenaViewToggle">三人称に切替</button><button id="arenaFullscreen">全画面</button></div>
+    </div>
+    <div class="arena-viewport" id="arenaViewport">
+      <canvas id="arenaCanvas"></canvas>
+      <div class="arena-loading" id="arenaLoading"><span></span><b>ARENA INITIALIZING</b><small>空島バトルの舞台を準備しています</small></div>
+      <div class="arena-hud">
+        <div class="arena-hud-top"><span>SKY ARENA</span><span>MAX 08 PLAYERS</span></div>
+        <div class="arena-hp"><div><b>HP</b><strong id="arenaHpText">100 / 100</strong></div><span><i id="arenaHpBar"></i></span></div>
+        <div class="arena-status" id="arenaStatus">FOUNDATION BUILD · PLAYER 01</div>
+      </div>
+      <div class="arena-crosshair">＋</div>
+      <div class="arena-help" id="arenaHelp">画面をクリックして視点操作 · ESCで解除</div>
+      <div class="arena-mobile" id="arenaMobile">
+        <div class="arena-pad"><button data-arena-move="forward">▲</button><div><button data-arena-move="left">◀</button><button data-arena-move="back">▼</button><button data-arena-move="right">▶</button></div></div>
+        <button class="arena-jump" id="arenaJump">JUMP</button>
+      </div>
+    </div>
+    <div class="arena-bottom"><span>WASD 移動 · SPACE ジャンプ · SHIFT ダッシュ</span><span>土台づくり 01 / 06</span></div>
+  </main>
+\n  <header class="topbar story-topbar" id="storyTopbar" hidden>
     <a class="brand" href="#" aria-label="BEAT BLOOM home"><span class="brand-mark">✳</span><span>BEAT<span class="brand-light">BLOOM</span></span></a>
     <div class="top-right"><span class="world-status-dot"></span><span>THE MEMORY GARDEN</span><button class="icon-btn" id="soundToggle" aria-label="音楽の音量切替">♫</button></div>
   </header>
@@ -105,6 +128,6 @@
   <audio id="chapter2Audio" preload="none" src="chapter-2-theme.mp3"></audio>
   <script src="js/game.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-  <script type="module" src="js/sky-island.js"></script>
+  <script type="module" src="js/sky-island.js"></script>\n  <script type="module" src="js/sky-arena.js"></script>
 </body>
 </html>
