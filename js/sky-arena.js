@@ -10,18 +10,24 @@ const velocity = new THREE.Vector3();
 const platforms = [];
 const obstacles = [];
 let hp = 100, spawnSettle = 0;
+const arenaBgm = new Audio('../sky-arena-bgm.mp3');
+arenaBgm.loop = true;
+arenaBgm.volume = 0.38;
+function playArenaBgm(){ arenaBgm.play().catch(()=>{ $('arenaStatus').textContent='BGMを再生できません。もう一度画面をクリックしてください'; }); }
+function stopArenaBgm(){ arenaBgm.pause(); arenaBgm.currentTime = 0; }
 const inventory=Array(10).fill(null);
 let selectedSlot=0, chests=[], eliminated=false, inventoryOpen=false;
 let thirdPersonWeapon=null, firstPersonWeapon=null, rightArm=null, leftArm=null, leftLeg=null, rightLeg=null, characterRig=null, bodyMesh=null, headMesh=null;
 const itemDefs={sword:{name:'剣',icon:'⚔️'},shield:{name:'盾',icon:'🛡️'},potion:{name:'回復薬',icon:'🧪'},bomb:{name:'爆弾',icon:'💣'},bow:{name:'弓',icon:'🏹'},ammo:{name:'弾薬',icon:'◉'}};
 
 function showHub(){
+  stopArenaBgm();
   if(document.pointerLockElement) document.exitPointerLock();
   screen.hidden = true; hub.hidden = false;
   if(frame) cancelAnimationFrame(frame);
   frame = 0;
 }
-$('openSkyArena')?.addEventListener('click',()=>{hub.hidden=true;screen.hidden=false;startArena();});
+$('openSkyArena')?.addEventListener('click',()=>{hub.hidden=true;screen.hidden=false;playArenaBgm();startArena();});
 $('arenaBack')?.addEventListener('click',showHub);
 $('arenaViewToggle')?.addEventListener('click',()=>{
   thirdPerson=!thirdPerson;
