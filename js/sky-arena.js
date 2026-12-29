@@ -10,6 +10,7 @@ const velocity = new THREE.Vector3();
 const platforms = [];
 const obstacles = [];
 let hp = 100, spawnSettle = 0;
+let playerSpawn = {x:0,z:0};
 let cpus = [], playerAttackTime = 0, playerAttackCooldown = 0;
 const arenaBgm = new Audio('../sky-arena-bgm.mp3');
 arenaBgm.loop = true;
@@ -196,9 +197,11 @@ function buildArena(){
   leftArm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),armMat);leftArm.name='leftArm';leftArm.position.set(-.55,1.25,-.08);leftArm.rotation.z=.28;characterRig.add(leftArm);
   leftLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);leftLeg.name='leftLeg';leftLeg.position.set(-.22,.36,0);characterRig.add(leftLeg);
   rightLeg=new THREE.Mesh(new THREE.CylinderGeometry(.17,.19,.68,8),legMat);rightLeg.name='rightLeg';rightLeg.position.set(.22,.36,0);characterRig.add(rightLeg);
+  const playerIslandAngle=-Math.PI/2;
+  playerSpawn={x:Math.cos(playerIslandAngle)*42-Math.cos(playerIslandAngle)*4,z:Math.sin(playerIslandAngle)*42-Math.sin(playerIslandAngle)*4};
   spawnCpus();
-  const spawnSurface=isOnPlatform(0,0);
-  player.position.set(0,(spawnSurface===null?10:spawnSurface)+.02,0);
+  const spawnSurface=isOnPlatform(playerSpawn.x,playerSpawn.z);
+  player.position.set(playerSpawn.x,(spawnSurface===null?13:spawnSurface)+.02,playerSpawn.z);
   spawnSettle=1.25;velocity.set(0,0,0);
   player.visible=thirdPerson;scene.add(player);
   $('arenaStatus').textContent=spawnSurface===null?'SPAWN ERROR · FLOOR NOT FOUND':'SPAWN CHECK · CENTRAL ISLAND '+spawnSurface.toFixed(2);
@@ -209,12 +212,17 @@ function buildArena(){
 
 function spawnCpus(){
   cpus=[];
-  const starts=[[7,5],[-7,0],[0,7],[0,-7]];
-  starts.forEach((p,i)=>{
+  // プレイヤーとは別の4つの外島に1体ずつ配置
+  const islandIndices=[1,3,5,7];
+  islandIndices.forEach((islandIndex,i)=>{
+    const angle=islandIndex*Math.PI/4-Math.PI/2;
+    const cx=Math.cos(angle)*42,cz=Math.sin(angle)*42;
+    const x=cx-Math.cos(angle)*4,z=cz-Math.sin(angle)*4;
+    const surface=isOnPlatform(x,z);
     const group=new THREE.Group();
     const rig=characterRig.clone(true);
     rig.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.color&&o.material.color.getHex()===0x6da8ed)o.material.color.set([0xd66d72,0xd6a84d,0x8d79d8,0x4caaa0][i]);}});
-    group.add(rig);group.position.set(p[0],10.02,p[1]);scene.add(group);
+    group.add(rig);group.position.set(x,(surface===null?13:surface)+.02,z);scene.add(group);
     const sword=makeHeldWeapon('sword');sword.position.set(.66,1.12,-.22);sword.rotation.set(.12,0,-.18);rig.add(sword);
     cpus.push({group,rig,rightArm:rig.getObjectByName('rightArm'),leftArm:rig.getObjectByName('leftArm'),leftLeg:rig.getObjectByName('leftLeg'),rightLeg:rig.getObjectByName('rightLeg'),sword,hp:100,cooldown:1+i*.25,attackTime:0,hitFlash:0,alive:true,id:i+1});
   });
@@ -249,23 +257,63 @@ function performPlayerAttack(){
 function updateCpus(dt){
   for(const cpu of cpus){
     if(!cpu.alive)continue;
-    cpu.cooldown=Math.max(0,cpu.cooldown-dt);cpu.attackTime=Math.max(0,cpu.attackTime-dt);cpu.hitFlash=Math.max(0,cpu.hitFlash-dt);
-    const dx=player.position.x-cpu.group.position.x,dz=player.position.z-cpu.group.position.z,dist=Math.hypot(dx,dz)||1;
-    const fx=dx/dist,fz=dz/dist;
+    cpu.cooldown=Math.max(0,cpu.cooldown-dt);
+    cpu.attackTime=Math.max(0,cpu.attackTime-dt);
+    cpu.hitFlash=Math.max(0,cpu.hitFlash-dt);
+
+    // まず中央島へ進み、中央島に集まった相手を全員敵として狙う
+    const centerDistance=Math.hypot(cpu.group.position.x,cpu.group.position.z);
+    let target=null;
+    if(centerDistance<=18){
+      let best=Infinity;
+      const playerDistance=Math.hypot(player.position.x-cpu.group.position.x,player.position.z-cpu.group.position.z);
+      if(!eliminated&&Math.hypot(player.position.x,player.position.z)<=21&&playerDistance<best){
+        best=playerDistance;target={kind:'player',group:player};
+      }
+      for(const other of cpus){
+        if(other===cpu||!other.alive||Math.hypot(other.group.position.x,other.group.position.z)>21)continue;
+        const dist=Math.hypot(other.group.position.x-cpu.group.position.x,other.group.position.z-cpu.group.position.z);
+        if(dist<best){best=dist;target={kind:'cpu',cpu:other,group:other.group};}
+      }
+    }
+    const destination=target?target.group.position:new THREE.Vector3(0,cpu.group.position.y,0);
+    const dx=destination.x-cpu.group.position.x,dz=destination.z-cpu.group.position.z;
+    const dist=Math.hypot(dx,dz)||1,fx=dx/dist,fz=dz/dist;
     cpu.group.rotation.y=Math.atan2(fx,fz);
     if(dist>2.25){
       const speed=3.15,step=Math.min(speed*dt,dist-2.0);
-      let nx=cpu.group.position.x+fx*step,nz=cpu.group.position.z+fz*step;
-      if(collidesWithObstacle(nx,nz)){
-        const candidates=[[-fz,fx],[fz,-fx]];
-        for(const v of candidates){const tx=cpu.group.position.x+v[0]*step,tz=cpu.group.position.z+v[1]*step;if(!collidesWithObstacle(tx,tz)&&isOnPlatform(tx,tz)!==null){nx=tx;nz=tz;break;}}
+      const steps=Math.max(1,Math.ceil(step/.16));
+      for(let n=0;n<steps;n++){
+        const amount=step/steps;
+        let nx=cpu.group.position.x+fx*amount,nz=cpu.group.position.z+fz*amount;
+        if(collidesWithObstacle(nx,nz)){
+          let found=false;
+          for(const sign of [1,-1]){
+            const tx=cpu.group.position.x-fz*amount*sign;
+            const tz=cpu.group.position.z+fx*amount*sign;
+            if(!collidesWithObstacle(tx,tz)&&isOnPlatform(tx,tz)!==null){nx=tx;nz=tz;found=true;break;}
+          }
+          if(!found)break;
+        }
+        const support=isOnPlatform(nx,nz);
+        // 足元に橋・島がある場合だけ進み、足元の高さも橋の傾斜に追従
+        if(support===null||Math.abs(support-(cpu.group.position.y-.02))>1.2)break;
+        cpu.group.position.x=nx;cpu.group.position.z=nz;cpu.group.position.y=support+.02;
       }
-      if(!collidesWithObstacle(nx,nz)&&isOnPlatform(nx,nz)!==null){cpu.group.position.x=nx;cpu.group.position.z=nz;}
-    }else if(cpu.cooldown<=0){
-      cpu.cooldown=1.35;cpu.attackTime=.42;hp=Math.max(0,hp-11);updateHud();
-      player.position.x+=fx*.38;player.position.z+=fz*.38;
-      $('arenaStatus').textContent='CPU '+cpu.id+' の攻撃 · HP '+hp;
-      if(hp<=0)eliminate('CPUに倒されました');
+    }else if(target&&cpu.cooldown<=0){
+      cpu.cooldown=1.35;cpu.attackTime=.42;
+      if(target.kind==='player'){
+        hp=Math.max(0,hp-11);updateHud();
+        player.position.x+=fx*.32;player.position.z+=fz*.32;
+        $('arenaStatus').textContent='CPU '+cpu.id+' がプレイヤーを攻撃 · HP '+hp;
+        if(hp<=0)eliminate('CPUに倒されました');
+      }else{
+        const victim=target.cpu;
+        victim.hp=Math.max(0,victim.hp-22);victim.hitFlash=.22;
+        victim.group.position.x+=fx*.24;victim.group.position.z+=fz*.24;
+        $('arenaStatus').textContent='CPU '+cpu.id+' と CPU '+victim.id+' が交戦 · 相手HP '+victim.hp;
+        if(victim.hp<=0){victim.alive=false;scene.remove(victim.group);updateCpuStatus();}
+      }
     }
     const t=clock.elapsedTime*8;
     const moving=dist>2.3;
@@ -274,7 +322,7 @@ function updateCpus(dt){
     cpu.leftArm.rotation.x=moving?-Math.sin(t+cpu.id)*.28:0;
     cpu.rightArm.rotation.x=cpu.attackTime>0?-.9+Math.sin((.42-cpu.attackTime)/.42*Math.PI)*-.8:(moving?Math.sin(t+cpu.id)*.2:0);
     cpu.sword.rotation.z=cpu.attackTime>0?-.9:Math.sin(t)*.04;
-    cpu.rig.traverse(o=>{if(o.isMesh&&o.material?.color){if(cpu.hitFlash>0&&o.material.emissive)o.material.emissive.setHex(0x661111);else if(o.material.emissive)o.material.emissive.setHex(0x000000);}});
+    cpu.rig.traverse(o=>{if(o.isMesh&&o.material?.emissive){o.material.emissive.setHex(cpu.hitFlash>0?0x661111:0x000000);}});
   }
 }
 function createChest(x,z,y){
@@ -303,7 +351,7 @@ function addItem(id,count=1){
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;$('arenaInventory').hidden=!inventoryOpen;if(inventoryOpen&&document.pointerLockElement)document.exitPointerLock();}
 function updateHud(){$('arenaHpText').textContent=Math.ceil(hp)+' / 100';$('arenaHpBar').style.width=Math.max(0,hp)+'%';}
 function eliminate(reason){if(eliminated)return;eliminated=true;hp=0;updateHud();velocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();$('arenaDeathReason').textContent=reason;$('arenaDeath').hidden=false;$('arenaStatus').textContent='ELIMINATED';}
-function resetRound(){eliminated=false;hp=100;playerAttackTime=0;playerAttackCooldown=0;cpus.forEach(c=>scene.remove(c.group));spawnCpus();const spawnSurface=isOnPlatform(0,0);player.position.set(0,(spawnSurface===null?10:spawnSurface)+.02,0);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
+function resetRound(){eliminated=false;hp=100;playerAttackTime=0;playerAttackCooldown=0;cpus.forEach(c=>scene.remove(c.group));spawnCpus();const spawnSurface=isOnPlatform(playerSpawn.x,playerSpawn.z);player.position.set(playerSpawn.x,(spawnSurface===null?13:spawnSurface)+.02,playerSpawn.z);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
 function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;const pool=['sword','shield','potion','bomb','bow','ammo'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
 
 function resize(){
@@ -361,8 +409,8 @@ function update(dt){
   if(eliminated||inventoryOpen)return;
   const spawning=spawnSettle>0;
   if(spawning){
-    const spawnSurface=isOnPlatform(0,0);
-    player.position.x=0;player.position.z=0;
+    const spawnSurface=isOnPlatform(playerSpawn.x,playerSpawn.z);
+    player.position.x=playerSpawn.x;player.position.z=playerSpawn.z;
     if(spawnSurface!==null)player.position.y=spawnSurface+.02;
     velocity.set(0,0,0);
     spawnSettle=Math.max(0,spawnSettle-dt);
