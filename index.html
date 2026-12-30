@@ -73,11 +73,11 @@
         <div class="arena-hp"><div><b>HP</b><strong id="arenaHpText">100 / 100</strong></div><span><i id="arenaHpBar"></i></span></div>
         <div class="arena-status" id="arenaStatus">FOUNDATION BUILD · PLAYER 01</div>
       </div>
-      <div class="arena-crosshair">＋</div>
+      <div class="arena-crosshair">＋</div><div class="arena-hit-feedback" id="arenaHitFeedback" aria-live="polite">✦ HIT</div>
       <div class="arena-interact" id="arenaInteract">E：チェストを開ける</div>
       <button class="arena-attack" id="arenaAttack" type="button">⚔ 攻撃</button>
       <div class="arena-hotbar" id="arenaHotbar"></div>
-      <div class="arena-inventory" id="arenaInventory" hidden><div class="arena-inventory-head"><b>インベントリ</b><button id="arenaInventoryClose">閉じる ×</button></div><div class="arena-inventory-grid" id="arenaInventoryGrid"></div><p>数字キーまたはクリックでスロットを選択</p></div>
+      <div class="arena-inventory" id="arenaInventory" hidden><div class="arena-inventory-head"><b>インベントリ</b><button id="arenaInventoryClose">閉じる ×</button></div><div class="arena-inventory-grid" id="arenaInventoryGrid"></div><p>数字キーまたはクリックで選択 · 左クリックで使用 · 盾は右クリック長押し</p></div>
       <div class="arena-death" id="arenaDeath" hidden><small>ELIMINATED</small><b>YOU FELL</b><span id="arenaDeathReason">島から落下しました</span><button id="arenaRespawn">もう一度プレイ</button></div>
       <div class="arena-help" id="arenaHelp">画面をクリックして視点操作 · ESCで解除</div>
       <div class="arena-mobile" id="arenaMobile">
@@ -85,7 +85,7 @@
         <button class="arena-jump" id="arenaJump">JUMP</button>
       </div>
     </div>
-    <div class="arena-bottom"><span>WASD 移動 · SPACE ジャンプ · SHIFT ダッシュ · 左クリック / 攻撃ボタンで攻撃</span><span>CPU BATTLE · 4 ENEMIES</span></div>
+    <div class="arena-bottom"><span>WASD 移動 · SPACE ジャンプ · SHIFT ダッシュ · 左クリックで武器使用 · 盾は右クリック</span><span>CPU BATTLE · 4 ENEMIES</span></div>
   </main>
 
   <header class="topbar story-topbar" id="storyTopbar" hidden>
