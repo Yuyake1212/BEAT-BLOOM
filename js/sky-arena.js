@@ -12,7 +12,7 @@ const obstacles = [];
 let hp = 100, spawnSettle = 0;
 let playerSpawn = {x:0,z:0};
 let cpus = [], playerAttackTime = 0, playerAttackCooldown = 0, hitFeedbackTime = 0, blocking = false;
-const thrownBombs=[];
+const thrownBombs=[], combatEffects=[];
 const arenaBgm = new Audio('../sky-arena-bgm.mp3');
 arenaBgm.loop = true;
 arenaBgm.volume = 0.38;
@@ -394,7 +394,7 @@ function addItem(id,count=1){
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;$('arenaInventory').hidden=!inventoryOpen;if(inventoryOpen&&document.pointerLockElement)document.exitPointerLock();}
 function updateHud(){$('arenaHpText').textContent=Math.ceil(hp)+' / 100';$('arenaHpBar').style.width=Math.max(0,hp)+'%';}
 function eliminate(reason){if(eliminated)return;eliminated=true;hp=0;updateHud();velocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();$('arenaDeathReason').textContent=reason;$('arenaDeath').hidden=false;$('arenaStatus').textContent='ELIMINATED';}
-function resetRound(){eliminated=false;blocking=false;thrownBombs.forEach(b=>scene.remove(b.mesh));thrownBombs.length=0;hp=100;playerAttackTime=0;playerAttackCooldown=0;cpus.forEach(c=>scene.remove(c.group));spawnCpus();const spawnSurface=isOnPlatform(playerSpawn.x,playerSpawn.z);player.position.set(playerSpawn.x,(spawnSurface===null?13:spawnSurface)+.02,playerSpawn.z);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};inventory[2]={id:'bow',count:1};inventory[3]={id:'ammo',count:8};inventory[4]={id:'shield',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
+function resetRound(){eliminated=false;blocking=false;thrownBombs.forEach(b=>scene.remove(b.mesh));thrownBombs.length=0;combatEffects.forEach(fx=>{scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose();});combatEffects.length=0;hp=100;playerAttackTime=0;playerAttackCooldown=0;cpus.forEach(c=>scene.remove(c.group));spawnCpus();const spawnSurface=isOnPlatform(playerSpawn.x,playerSpawn.z);player.position.set(playerSpawn.x,(spawnSurface===null?13:spawnSurface)+.02,playerSpawn.z);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};inventory[2]={id:'bow',count:1};inventory[3]={id:'ammo',count:8};inventory[4]={id:'shield',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
 function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;const pool=['axe','shield','potion','bomb','bow','ammo','spear'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
 
 function resize(){
