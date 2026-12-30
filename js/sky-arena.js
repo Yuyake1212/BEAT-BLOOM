@@ -21,7 +21,7 @@ function stopArenaBgm(){ arenaBgm.pause(); arenaBgm.currentTime = 0; }
 const inventory=Array(10).fill(null);
 let selectedSlot=0, chests=[], eliminated=false, inventoryOpen=false;
 let thirdPersonWeapon=null, firstPersonWeapon=null, rightArm=null, leftArm=null, leftLeg=null, rightLeg=null, characterRig=null, bodyMesh=null, headMesh=null;
-const itemDefs={sword:{name:'剣',icon:'⚔️'},shield:{name:'盾',icon:'🛡️'},potion:{name:'回復薬',icon:'🧪'},bomb:{name:'爆弾',icon:'💣'},bow:{name:'弓',icon:'🏹'},ammo:{name:'弾薬',icon:'◉'}};
+const itemDefs={sword:{name:'剣',icon:'⚔️'},axe:{name:'斧',icon:'🪓'},spear:{name:'槍',icon:'🔱'},shield:{name:'盾',icon:'🛡️'},potion:{name:'回復薬',icon:'🧪'},bomb:{name:'爆弾',icon:'💣'},bow:{name:'弓',icon:'🏹'},ammo:{name:'弾薬',icon:'◉'}};
 
 function showHub(){
   stopArenaBgm();
@@ -142,7 +142,8 @@ function makeHeldWeapon(kind){
   }else if(kind==='bomb'){
     const orb=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),new THREE.MeshStandardMaterial({color:0x343b43,roughness:.55}));root.add(orb);
     const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.22,7),gold);fuse.position.y=.32;root.add(fuse);
-  }else if(kind==='spear'){const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.55,8),grip);shaft.position.y=.48;root.add(shaft);const point=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,6),metal);point.position.y=1.48;root.add(point);\n  }else if(kind==='axe'){
+  }else if(kind==='spear'){const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.55,8),grip);shaft.position.y=.48;root.add(shaft);const point=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,6),metal);point.position.y=1.48;root.add(point);
+  }else if(kind==='axe'){
     const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.95,8),grip);handle.position.y=.25;root.add(handle);
     const head=new THREE.Mesh(new THREE.BoxGeometry(.52,.4,.16),metal);head.position.set(.18,.7,0);root.add(head);
   }else{
@@ -272,7 +273,7 @@ function useSelectedItem(){
     hp=Math.min(100,hp+38);entry.count--;if(entry.count<=0)inventory[selectedSlot]=null;
     updateHud();renderInventory();updateHeldWeapon();$('arenaStatus').textContent='回復薬を使用 · HP '+hp;showHitFeedback('+38 HP');playerAttackCooldown=.35;return;
   }
-  if(kind==='shield'){blocking=true;$('arenaStatus').textContent='シールド防御中';return;}
+  if(kind==='shield'){$('arenaStatus').textContent='右クリック長押しで防御';return;}
   if(kind==='bomb'){
     throwBomb();entry.count--;if(entry.count<=0)inventory[selectedSlot]=null;
     renderInventory();updateHeldWeapon();playerAttackCooldown=.75;$('arenaStatus').textContent='爆弾を投げた！';return;
@@ -287,8 +288,8 @@ function useSelectedItem(){
     renderInventory();updateHeldWeapon();return;
   }
   if(!['sword','axe','spear'].includes(kind)){$('arenaStatus').textContent='このアイテムは攻撃に使えません';return;}
-  const damage=kind==='axe'?48:34,range=kind==='axe'?3.2:3.65;
-  playerAttackCooldown=kind==='axe'?.88:.58;playerAttackTime=.38;
+  const damage=kind==='axe'?48:kind==='spear'?27:34,range=kind==='axe'?3.2:kind==='spear'?5.1:3.65;
+  playerAttackCooldown=kind==='axe'?.88:kind==='spear'?.72:.58;playerAttackTime=.38;
   const target=nearestCpuInAim(range,.18);
   if(target)damageCpu(target,damage,kind==='axe'?.95:kind==='spear'?.35:.65);
   else{$('arenaStatus').textContent='攻撃 · MISS';}
@@ -343,7 +344,9 @@ function updateCpus(dt){
     }else if(target&&cpu.cooldown<=0){
       cpu.cooldown=1.35;cpu.attackTime=.42;
       if(target.kind==='player'){
-        hp=Math.max(0,hp-11);updateHud();
+        const incoming=blocking&&inventory[selectedSlot]?.id==='shield'?3:11;
+        hp=Math.max(0,hp-incoming);updateHud();
+        if(incoming<11)showHitFeedback('BLOCK!');
         player.position.x+=fx*.32;player.position.z+=fz*.32;
         $('arenaStatus').textContent='CPU '+cpu.id+' がプレイヤーを攻撃 · HP '+hp;
         if(hp<=0)eliminate('CPUに倒されました');
@@ -383,7 +386,7 @@ function renderInventory(){
 }
 function selectSlot(i){selectedSlot=i;renderInventory();updateHeldWeapon();}
 function addItem(id,count=1){
- const stack=inventory.findIndex(e=>e&&e.id===id&&!['sword','shield','bow'].includes(id));
+ const stack=inventory.findIndex(e=>e&&e.id===id&&!['sword','shield','bow','axe','spear'].includes(id));
  if(stack>=0)inventory[stack].count+=count;
  else{const empty=inventory.findIndex(e=>!e);if(empty<0){$('arenaStatus').textContent='インベントリがいっぱいです';return;}inventory[empty]={id,count};}
  renderInventory();if(selectedSlot===inventory.findIndex(e=>e&&e.id===id))updateHeldWeapon();$('arenaStatus').textContent=itemDefs[id].name+' を入手';
