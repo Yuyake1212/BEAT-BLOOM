@@ -452,6 +452,25 @@ function collidesWithObstacle(x,z){
 }
 function update(dt){
   if(eliminated||inventoryOpen)return;
+  hitFeedbackTime=Math.max(0,hitFeedbackTime-dt);
+  if(hitFeedbackTime===0)$('arenaHitFeedback')?.classList.remove('show');
+  for(let i=combatEffects.length-1;i>=0;i--){
+    const fx=combatEffects[i];fx.life-=dt;const progress=1-fx.life/fx.maxLife;
+    fx.mesh.scale.setScalar(.25+progress*1.9);
+    fx.mesh.material.opacity=Math.max(0,1-progress);
+    if(fx.life<=0){scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose();combatEffects.splice(i,1);}
+  }
+  for(let i=thrownBombs.length-1;i>=0;i--){
+    const b=thrownBombs[i];b.life-=dt;b.velocity.y-=12*dt;b.mesh.position.addScaledVector(b.velocity,dt);
+    if(b.life<=0){
+      const pos=b.mesh.position.clone();
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(2.8,.09,6,24),new THREE.MeshBasicMaterial({color:0xffc46b,transparent:true,opacity:.9}));
+      ring.position.copy(pos);ring.rotation.x=Math.PI/2;ring.scale.setScalar(.25);scene.add(ring);
+      combatEffects.push({mesh:ring,life:.38,maxLife:.38});
+      cpus.forEach(cpu=>{if(cpu.alive&&cpu.group.position.distanceTo(pos)<4.5){cpu.hp=Math.max(0,cpu.hp-42);cpu.hitFlash=.3;if(cpu.hp<=0){cpu.alive=false;scene.remove(cpu.group);updateCpuStatus();}}});
+      scene.remove(b.mesh);thrownBombs.splice(i,1);showHitFeedback('BOOM!');
+    }
+  }
   const spawning=spawnSettle>0;
   if(spawning){
     const spawnSurface=isOnPlatform(playerSpawn.x,playerSpawn.z);
