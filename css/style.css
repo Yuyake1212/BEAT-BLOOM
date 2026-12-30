@@ -475,3 +475,11 @@
 .arena-attack{position:absolute;right:24px;bottom:82px;z-index:4;border:1px solid #ffd3a0aa;border-radius:999px;padding:13px 18px;background:linear-gradient(135deg,#a94d3eec,#6e2e39ee);color:#fff;font:700 11px "DM Sans",sans-serif;letter-spacing:.08em;box-shadow:0 6px 22px #050b1d77;cursor:pointer;touch-action:manipulation}
 .arena-attack:active{transform:scale(.94);filter:brightness(1.25)}
 @media(max-width:760px){.arena-attack{right:18px;bottom:112px;padding:15px 17px}.arena-help{bottom:155px}}
+
+/* SKY ARENA — COMBAT FEEDBACK */
+.arena-hit-feedback{position:absolute;left:50%;top:calc(50% + 27px);transform:translate(-50%,8px) scale(.72);opacity:0;pointer-events:none;z-index:5;padding:7px 13px;border:1px solid #ffe29a99;border-radius:7px;background:linear-gradient(120deg,#6b351de8,#291a31e8);color:#fff2bd;font:900 13px "DM Sans",sans-serif;letter-spacing:.13em;text-shadow:0 0 12px #ffb34a;box-shadow:0 0 25px #ff9b3d55;transition:opacity .08s,transform .12s}
+.arena-hit-feedback.show{opacity:1;transform:translate(-50%,0) scale(1.08);animation:arenaHitPop .42s ease-out}
+@keyframes arenaHitPop{0%{filter:brightness(2);transform:translate(-50%,10px) scale(.65)}35%{transform:translate(-50%,0) scale(1.16)}100%{transform:translate(-50%,0) scale(1)}}
+.arena-crosshair{transition:color .08s,text-shadow .08s}
+.arena-hit-feedback.show~.arena-crosshair{color:#ffe28a;text-shadow:0 0 14px #ff9b3d}
+@media(max-width:760px){.arena-hit-feedback{top:calc(50% + 22px);font-size:11px}}
