@@ -11,7 +11,8 @@ const platforms = [];
 const obstacles = [];
 let hp = 100, spawnSettle = 0;
 let playerSpawn = {x:0,z:0};
-let cpus = [], playerAttackTime = 0, playerAttackCooldown = 0;
+let cpus = [], playerAttackTime = 0, playerAttackCooldown = 0, hitFeedbackTime = 0, blocking = false;
+const thrownBombs=[];
 const arenaBgm = new Audio('../sky-arena-bgm.mp3');
 arenaBgm.loop = true;
 arenaBgm.volume = 0.38;
@@ -141,7 +142,7 @@ function makeHeldWeapon(kind){
   }else if(kind==='bomb'){
     const orb=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),new THREE.MeshStandardMaterial({color:0x343b43,roughness:.55}));root.add(orb);
     const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.22,7),gold);fuse.position.y=.32;root.add(fuse);
-  }else if(kind==='axe'){
+  }else if(kind==='spear'){const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.55,8),grip);shaft.position.y=.48;root.add(shaft);const point=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,6),metal);point.position.y=1.48;root.add(point);\n  }else if(kind==='axe'){
     const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.95,8),grip);handle.position.y=.25;root.add(handle);
     const head=new THREE.Mesh(new THREE.BoxGeometry(.52,.4,.16),metal);head.position.set(.18,.7,0);root.add(head);
   }else{
@@ -154,7 +155,7 @@ function updateHeldWeapon(){
   const kind=entry?.id;
   if(thirdPersonWeapon){player.remove(thirdPersonWeapon);thirdPersonWeapon=null;}
   if(firstPersonWeapon){camera.remove(firstPersonWeapon);firstPersonWeapon=null;}
-  if(!kind||!['sword','bow','bomb','axe'].includes(kind))return;
+  if(!kind||!['sword','bow','bomb','axe','spear'].includes(kind))return;
   thirdPersonWeapon=makeHeldWeapon(kind);
   thirdPersonWeapon.position.set(.66,1.12,-.22);
   thirdPersonWeapon.rotation.set(.12,0,-.18);
@@ -232,28 +233,67 @@ function updateCpuStatus(){
   const alive=cpus.filter(c=>c.alive).length;
   $('arenaStatus').textContent=alive?('CPU BATTLE · '+alive+' ENEMIES REMAINING'):'VICTORY · ALL CPU DEFEATED';
 }
-function performPlayerAttack(){
-  if(eliminated||inventoryOpen||playerAttackCooldown>0)return;
-  const held=inventory[selectedSlot]?.id;
-  if(!['sword','axe'].includes(held)){ $('arenaStatus').textContent='剣または斧を選択してください';return; }
-  playerAttackCooldown=.58;playerAttackTime=.38;
-  const fx=Math.sin(yaw),fz=Math.cos(yaw);
-  let target=null,best=3.65;
+function showHitFeedback(label='HIT!'){
+  hitFeedbackTime=.42;
+  const mark=$('arenaHitFeedback');
+  if(mark){mark.textContent=label;mark.classList.remove('show');void mark.offsetWidth;mark.classList.add('show');}
+}
+function damageCpu(cpu,damage,knockback=0.65){
+  if(!cpu||!cpu.alive)return;
+  cpu.hp=Math.max(0,cpu.hp-damage);cpu.hitFlash=.28;
+  const dx=cpu.group.position.x-player.position.x,dz=cpu.group.position.z-player.position.z,d=Math.hypot(dx,dz)||1;
+  cpu.group.position.x+=dx/d*knockback;cpu.group.position.z+=dz/d*knockback;
+  showHitFeedback('✦ HIT  -'+damage);
+  $('arenaStatus').textContent='CPU '+cpu.id+' に命中 · HP '+cpu.hp;
+  if(cpu.hp<=0){cpu.alive=false;scene.remove(cpu.group);updateCpuStatus();}
+}
+function nearestCpuInAim(range,cone=.25){
+  const fx=Math.sin(yaw),fz=Math.cos(yaw);let target=null,best=range;
   for(const cpu of cpus){
     if(!cpu.alive)continue;
     const dx=cpu.group.position.x-player.position.x,dz=cpu.group.position.z-player.position.z;
-    const dist=Math.hypot(dx,dz);
-    const facing=(dx*fx+dz*fz)/(dist||1);
-    if(dist<best&&facing>.18){best=dist;target=cpu;}
+    const dist=Math.hypot(dx,dz),facing=(dx*fx+dz*fz)/(dist||1);
+    if(dist<best&&facing>cone){best=dist;target=cpu;}
   }
-  if(target){
-    target.hp=Math.max(0,target.hp-34);target.hitFlash=.2;
-    const dx=target.group.position.x-player.position.x,dz=target.group.position.z-player.position.z,d=Math.hypot(dx,dz)||1;
-    target.group.position.x+=dx/d*1.15;target.group.position.z+=dz/d*1.15;
-    $('arenaStatus').textContent='HIT! · CPU '+target.id+' HP '+target.hp;
-    if(target.hp<=0){target.alive=false;scene.remove(target.group);updateCpuStatus();}
-  }else $('arenaStatus').textContent='攻撃 · MISS';
+  return target;
 }
+function throwBomb(){
+  const bomb=makeHeldWeapon('bomb');
+  const start=player.position.clone().add(new THREE.Vector3(Math.sin(yaw)*.8,1.35,Math.cos(yaw)*.8));
+  bomb.position.copy(start);scene.add(bomb);
+  thrownBombs.push({mesh:bomb,velocity:new THREE.Vector3(Math.sin(yaw)*13,5,Math.cos(yaw)*13),life:1.05});
+}
+function useSelectedItem(){
+  if(eliminated||inventoryOpen||playerAttackCooldown>0)return;
+  const entry=inventory[selectedSlot],kind=entry?.id;
+  if(!kind){$('arenaStatus').textContent='アイテムを選択してください';return;}
+  if(kind==='potion'){
+    if(hp>=100){$('arenaStatus').textContent='HPは満タンです';return;}
+    hp=Math.min(100,hp+38);entry.count--;if(entry.count<=0)inventory[selectedSlot]=null;
+    updateHud();renderInventory();updateHeldWeapon();$('arenaStatus').textContent='回復薬を使用 · HP '+hp;showHitFeedback('+38 HP');playerAttackCooldown=.35;return;
+  }
+  if(kind==='shield'){blocking=true;$('arenaStatus').textContent='シールド防御中';return;}
+  if(kind==='bomb'){
+    throwBomb();entry.count--;if(entry.count<=0)inventory[selectedSlot]=null;
+    renderInventory();updateHeldWeapon();playerAttackCooldown=.75;$('arenaStatus').textContent='爆弾を投げた！';return;
+  }
+  if(kind==='bow'){
+    if(!inventory.some(e=>e?.id==='ammo'&&e.count>0)){$('arenaStatus').textContent='弾薬がありません';return;}
+    const ammo=inventory.find(e=>e?.id==='ammo'&&e.count>0);ammo.count--;
+    if(ammo.count<=0)inventory[inventory.indexOf(ammo)]=null;
+    const target=nearestCpuInAim(34,.08);
+    playerAttackCooldown=.85;playerAttackTime=.28;
+    if(target)damageCpu(target,25,.25);else $('arenaStatus').textContent='矢を放った · MISS';
+    renderInventory();updateHeldWeapon();return;
+  }
+  if(!['sword','axe','spear'].includes(kind)){$('arenaStatus').textContent='このアイテムは攻撃に使えません';return;}
+  const damage=kind==='axe'?48:34,range=kind==='axe'?3.2:3.65;
+  playerAttackCooldown=kind==='axe'?.88:.58;playerAttackTime=.38;
+  const target=nearestCpuInAim(range,.18);
+  if(target)damageCpu(target,damage,kind==='axe'?.95:kind==='spear'?.35:.65);
+  else{$('arenaStatus').textContent='攻撃 · MISS';}
+}
+function performPlayerAttack(){useSelectedItem();}
 function updateCpus(dt){
   for(const cpu of cpus){
     if(!cpu.alive)continue;
@@ -334,7 +374,7 @@ function createChest(x,z,y){
  const band=new THREE.Mesh(new THREE.BoxGeometry(.2,1.12,1.32),gold);band.position.y=.61;group.add(band);
  scene.add(group);chests.push({group,lid,x,z,y,opened:false,openProgress:0});
 }
-function setupInventory(){inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};renderInventory();updateHeldWeapon();}
+function setupInventory(){inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};inventory[2]={id:'bow',count:1};inventory[3]={id:'ammo',count:8};inventory[4]={id:'shield',count:1};renderInventory();updateHeldWeapon();}
 function renderInventory(){
  const slot=(entry,i)=>{const d=entry?itemDefs[entry.id]:null;return '<button class="arena-slot '+(i===selectedSlot?'active':'')+'" data-slot="'+i+'"><span class="slot-key">'+(i<9?i+1:0)+'</span><span class="slot-icon">'+(d?d.icon:'')+'</span><span class="slot-name">'+(d?d.name:'空')+(entry&&entry.count>1?' ×'+entry.count:'')+'</span></button>';};
  $('arenaHotbar').innerHTML=inventory.slice(0,9).map(slot).join('');
@@ -351,8 +391,8 @@ function addItem(id,count=1){
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;$('arenaInventory').hidden=!inventoryOpen;if(inventoryOpen&&document.pointerLockElement)document.exitPointerLock();}
 function updateHud(){$('arenaHpText').textContent=Math.ceil(hp)+' / 100';$('arenaHpBar').style.width=Math.max(0,hp)+'%';}
 function eliminate(reason){if(eliminated)return;eliminated=true;hp=0;updateHud();velocity.set(0,0,0);if(document.pointerLockElement)document.exitPointerLock();$('arenaDeathReason').textContent=reason;$('arenaDeath').hidden=false;$('arenaStatus').textContent='ELIMINATED';}
-function resetRound(){eliminated=false;hp=100;playerAttackTime=0;playerAttackCooldown=0;cpus.forEach(c=>scene.remove(c.group));spawnCpus();const spawnSurface=isOnPlatform(playerSpawn.x,playerSpawn.z);player.position.set(playerSpawn.x,(spawnSurface===null?13:spawnSurface)+.02,playerSpawn.z);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
-function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;const pool=['sword','shield','potion','bomb','bow','ammo'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
+function resetRound(){eliminated=false;blocking=false;thrownBombs.forEach(b=>scene.remove(b.mesh));thrownBombs.length=0;hp=100;playerAttackTime=0;playerAttackCooldown=0;cpus.forEach(c=>scene.remove(c.group));spawnCpus();const spawnSurface=isOnPlatform(playerSpawn.x,playerSpawn.z);player.position.set(playerSpawn.x,(spawnSurface===null?13:spawnSurface)+.02,playerSpawn.z);velocity.set(0,0,0);spawnSettle=1.25;chests.forEach(c=>{c.opened=false;c.openProgress=0;c.lid.rotation.x=0;c.group.visible=true;});inventory.fill(null);inventory[0]={id:'sword',count:1};inventory[1]={id:'potion',count:1};inventory[2]={id:'bow',count:1};inventory[3]={id:'ammo',count:8};inventory[4]={id:'shield',count:1};updateHeldWeapon();$('arenaDeath').hidden=true;updateHud();renderInventory();$('arenaStatus').textContent='FOUNDATION BUILD · READY';}
+function interactChest(){if(eliminated||inventoryOpen)return;let nearest=null,best=5;for(const c of chests){if(c.opened)continue;const d=Math.hypot(player.position.x-c.x,player.position.z-c.z);if(d<best){best=d;nearest=c;}}if(!nearest)return;nearest.opened=true;const pool=['axe','shield','potion','bomb','bow','ammo','spear'];const id=pool[Math.floor(Math.random()*pool.length)];addItem(id,id==='ammo'?5:1);}
 
 function resize(){
   if(!renderer||!viewport)return;
@@ -368,7 +408,9 @@ function onPointerMove(e){
 $('arenaCanvas').addEventListener('click',()=>{if(!pointerLocked&&$('arenaCanvas').requestPointerLock)$('arenaCanvas').requestPointerLock();});
 document.addEventListener('pointerlockchange',()=>{pointerLocked=document.pointerLockElement===$('arenaCanvas');$('arenaHelp').textContent=pointerLocked?'WASDで移動 · SPACEでジャンプ · ESCで解除':'画面をクリックして視点操作 · ESCで解除';});
 document.addEventListener('mousemove',onPointerMove);
-document.addEventListener('mousedown',e=>{if(e.button===0&&!screen.hidden&&pointerLocked)performPlayerAttack();});
+document.addEventListener('mousedown',e=>{if(screen.hidden)return;if(e.button===0&&pointerLocked)performPlayerAttack();if(e.button===2){blocking=true;}});
+document.addEventListener('mouseup',e=>{if(e.button===2){blocking=false;if(inventory[selectedSlot]?.id==='shield')$('arenaStatus').textContent='シールド解除';}});
+document.addEventListener('contextmenu',e=>{if(!screen.hidden)e.preventDefault();});
 $('arenaAttack')?.addEventListener('pointerdown',e=>{e.preventDefault();performPlayerAttack();});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!screen.hidden)e.preventDefault();});
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
