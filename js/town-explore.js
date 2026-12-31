@@ -14,7 +14,7 @@ const mapUrl=new URL('../topoexport_3D_modeling.obj',import.meta.url).href;
 function pauseStoryMusic(){for(const id of ['titleAudio','chapter2Audio']){const a=$(id);if(a)a.pause();}}
 function resumeStoryMusic(){if(window.__beatBloomResumeMusic)window.__beatBloomResumeMusic();}
 function showHub(){tagBgm.pause();tagBgm.currentTime=0;resumeStoryMusic();if(document.pointerLockElement)document.exitPointerLock();screen.hidden=true;hub.hidden=false;if(raf)cancelAnimationFrame(raf);raf=0;}
-$('openTownExplore')?.addEventListener('click',()=>{hub.hidden=true;screen.hidden=false;start();});
+$('openTownExplore')?.addEventListener('click',()=>{pauseStoryMusic();hub.hidden=true;screen.hidden=false;start();});
 $('townBack')?.addEventListener('click',showHub);
 $('townFullscreen')?.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await screen.requestFullscreen();}catch{$('townHelp').textContent='全画面表示に対応していません';}});
 document.addEventListener('fullscreenchange',()=>{$('townFullscreen').textContent=document.fullscreenElement===screen?'全画面を終了':'全画面';});
@@ -175,7 +175,7 @@ function tagStart(){
  $('townTagTime').textContent='10';$('townHelp').textContent='町の10体のCPUが檻から出るまで10秒！準備しよう';
 }
 function endTag(caught){
- if(tagState!=='playing')return;tagState=caught?'caught':'won';tagEnemies.forEach(enemy=>enemy.group.visible=false);tagBgm.pause();resumeStoryMusic();
+ if(tagState!=='playing')return;tagState=caught?'caught':'won';tagEnemies.forEach(enemy=>enemy.group.visible=false);tagBgm.pause();
  $('townTagStatus').textContent=caught?'捕まった':'逃げ切り！';$('townTagMessage').textContent=caught?'つかまった！ もう一度挑戦しよう':'逃げ切り成功！';$('townTagMessage').hidden=false;$('townTagStart').textContent='もう一度遊ぶ';$('townHelp').textContent='鬼ごっこ終了　もう一度遊ぶボタンで再挑戦';
 }
 function moveEnemy(dt){
@@ -198,7 +198,7 @@ function moveEnemy(dt){
    // Jump automatically when the player escapes onto a higher surface.
    if(enemy.vy===0&&horizontalGap<25&&playerY-1.8>enemy.y+1.05)enemy.vy=10.8;
    const aim=target||{x:player.x,z:player.z},vx=aim.x-enemy.x,vz=aim.z-enemy.z,vlen=Math.hypot(vx,vz)||1,step=Math.min(enemy.speed*dt,vlen),nx=enemy.x+vx/vlen*step,nz=enemy.z+vz/vlen*step;
-   const airborne=enemy.vy>0;
+   const airborne=Math.abs(enemy.vy)>.1;
    if(!blocked(nx,nz,enemy.y+(airborne?1.05:0)+.05)){enemy.x=nx;enemy.z=nz;}else if(!airborne){enemy.path=[];enemy.pathTimer=0;if(horizontalGap<18)enemy.vy=10.8;}
    enemy.vy-=22*dt;const nextY=enemy.y+enemy.vy*dt;
    enemy.surfaceTimer-=dt;
