@@ -4,7 +4,9 @@ import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/j
 const $=id=>document.getElementById(id);
 const hub=$('arcadeHub'), screen=$('townGameScreen'), viewport=$('townViewport');
 let scene,camera,renderer,clock,raf=0,loaded=false,loading=false,playerY=0,verticalSpeed=0,onGround=false,yaw=0,pitch=-.12,flying=false;
-let mapRoot=null,worldMeshes=[],groundMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;\nlet tagState='ready',tagTime=90,tagElapsed=0,tagEnemy=null,tagEnemyGroup=null,tagEnemyGround=0,tagEnemyCheck=0,tagMessageTimer=0;\nconst tagClock=()=>Math.max(0,Math.ceil(tagTime));
+let mapRoot=null,worldMeshes=[],groundMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;
+let tagState='ready',tagTime=90,tagElapsed=0,tagEnemy=null,tagEnemyGroup=null,tagEnemyGround=0,tagEnemyCheck=0,tagMessageTimer=0;
+const tagClock=()=>Math.max(0,Math.ceil(tagTime));
 const keys=Object.create(null),touch=Object.create(null),raycaster=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
 const player={x:0,z:0,radius:.48,height:1.75,speed:6.2};
 const mapUrl=new URL('../topoexport_3D_modeling.obj',import.meta.url).href;
@@ -214,7 +216,8 @@ document.querySelectorAll('[data-town-move]').forEach(btn=>{
  btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
 });
 $('townJump')?.addEventListener('pointerdown',e=>{e.preventDefault();touch.jump=true;setTimeout(()=>touch.jump=false,130);});
-$('townFly')?.addEventListener('click',()=>{if(tagState!=='playing')setFlying(!flying);});\n$('townTagStart')?.addEventListener('click',tagStart);
+$('townFly')?.addEventListener('click',()=>{if(tagState!=='playing')setFlying(!flying);});
+$('townTagStart')?.addEventListener('click',tagStart);
 $('townDown')?.addEventListener('pointerdown',e=>{e.preventDefault();touch.down=true;});
 $('townDown')?.addEventListener('pointerup',()=>touch.down=false);
 $('townDown')?.addEventListener('pointercancel',()=>touch.down=false);
