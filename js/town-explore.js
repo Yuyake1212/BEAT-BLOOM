@@ -151,7 +151,7 @@ function tagStart(){
  tagBgm.pause();tagBgm.currentTime=0;tagBgm.play().catch(()=>{$('townHelp').textContent='BGMを再生できません。画面をクリックして再試行してください';});
  tagState='countdown';tagCountdown=10;tagTime=90;tagElapsed=0;flying=false;verticalSpeed=0;onGround=true;
  $('townFly').textContent='飛行：OFF';$('townTagStart').textContent='やり直す';$('townTagStatus').textContent='開始まで 10 秒';$('townTagMessage').hidden=true;
- tagEnemies.forEach((enemy,i)=>{const angle=i*Math.PI*2/tagEnemies.length,r=40+i*1.4,x=player.x+Math.cos(angle)*r,z=player.z+Math.sin(angle)*r,y=groundAt(x,z,playerY+45);if(y!==null&&!blocked(x,z,y+.1)){enemy.x=x;enemy.z=z;enemy.y=y;enemy.path=[];enemy.pathTimer=i*.07;}enemy.group.position.set(enemy.x,enemy.y,enemy.z);enemy.group.visible=true;tagCages[i].position.set(enemy.x,enemy.y,enemy.z);tagCages[i].visible=true;});
+ tagEnemies.forEach((enemy,i)=>{enemy.path=[];enemy.pathTimer=i*.07;enemy.group.position.set(enemy.x,enemy.y,enemy.z);enemy.group.visible=true;tagCages[i].position.set(enemy.x,enemy.y,enemy.z);tagCages[i].visible=true;});
  $('townTagTime').textContent='10';$('townHelp').textContent='町の10体のCPUが檻から出るまで10秒！準備しよう';
 }
 function endTag(caught){
@@ -211,8 +211,11 @@ function move(dt){
  }else{
    if((keys.Space||touch.jump)&&onGround){verticalSpeed=12.5;onGround=false;}
    verticalSpeed-=22*dt;playerY+=verticalSpeed*dt;
-   const floor=surfaceAt(player.x,player.z,playerY+3.5);
-   if(floor!==null&&verticalSpeed<=0&&playerY<=floor+1.8){playerY=floor+1.8;verticalSpeed=0;onGround=true;groundHeight=floor;}
+   if(verticalSpeed<=0){
+     lastGroundCheck-=dt;
+     if(lastGroundCheck<=0){lastGroundCheck=.065;const floor=surfaceAt(player.x,player.z,playerY+3.5);if(floor!==null)groundHeight=floor;}
+     if(playerY<=groundHeight+1.8&&playerY>=groundHeight-.15){playerY=groundHeight+1.8;verticalSpeed=0;onGround=true;}
+   }
  }
  if(playerY<-80){const y=groundAt(0,0,250);player.x=0;player.z=0;playerY=(y??0)+2;verticalSpeed=0;}
 }
