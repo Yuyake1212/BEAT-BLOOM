@@ -1,0 +1,152 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/OBJLoader.js';
+
+const $=id=>document.getElementById(id);
+const hub=$('arcadeHub'), screen=$('townGameScreen'), viewport=$('townViewport');
+let scene,camera,renderer,clock,raf=0,loaded=false,loading=false,playerY=0,verticalSpeed=0,onGround=false,yaw=0,pitch=-.12;
+let mapRoot=null,worldMeshes=[],groundMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;
+const keys=Object.create(null),touch=Object.create(null),raycaster=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
+const player={x:0,z:0,radius:.48,height:1.75,speed:6.2};
+const mapUrl=new URL('../topoexport_3D_modeling.obj',import.meta.url).href;
+function showHub(){if(document.pointerLockElement)document.exitPointerLock();screen.hidden=true;hub.hidden=false;if(raf)cancelAnimationFrame(raf);raf=0;}
+$('openTownExplore')?.addEventListener('click',()=>{hub.hidden=true;screen.hidden=false;start();});
+$('townBack')?.addEventListener('click',showHub);
+$('townFullscreen')?.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await screen.requestFullscreen();}catch{$('townHelp').textContent='全画面表示に対応していません';}});
+document.addEventListener('fullscreenchange',()=>{$('townFullscreen').textContent=document.fullscreenElement===screen?'全画面を終了':'全画面';});
+function start(){
+ if(loaded){resize();if(!raf)loop();return;}
+ if(loading)return;loading=true;
+ scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c4d1);scene.fog=new THREE.Fog(0xa9c4d1,450,1450);
+ camera=new THREE.PerspectiveCamera(74,1,.1,1800);
+ renderer=new THREE.WebGLRenderer({canvas:$('townCanvas'),antialias:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;
+ scene.add(new THREE.HemisphereLight(0xe8f4ff,0x53645a,2.1));
+ const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-250,500,200);scene.add(sun);
+ clock=new THREE.Clock();resize();
+ $('townLoading').hidden=false;
+ const loader=new OBJLoader();
+ loader.load(mapUrl,obj=>{
+   mapRoot=obj;
+   // The exported map uses Z as its vertical axis; Three.js uses Y.
+   obj.rotation.x=-Math.PI/2;
+   obj.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(obj);
+   const center=bounds.getCenter(new THREE.Vector3());
+   obj.position.sub(center);obj.updateMatrixWorld(true);
+   const box=new THREE.Box3().setFromObject(obj);
+   const span=box.getSize(new THREE.Vector3());
+   scene.add(obj);
+   worldMeshes=[];groundMeshes=[];solidBoxes=[];collisionGrid.clear();
+   const groundMaterial=new THREE.MeshStandardMaterial({color:0x87958a,roughness:1,side:THREE.DoubleSide});
+   const buildingMaterial=new THREE.MeshStandardMaterial({color:0x9b9b96,roughness:.95,side:THREE.DoubleSide});
+   const treeMaterial=new THREE.MeshStandardMaterial({color:0x587d5a,roughness:1,side:THREE.DoubleSide});
+   const greenMaterial=new THREE.MeshStandardMaterial({color:0x718c68,roughness:1,side:THREE.DoubleSide});
+   obj.traverse(node=>{
+     if(!node.isMesh)return;
+     const name=(node.name||'').toLowerCase();
+     const parentName=(node.parent?.name||'').toLowerCase();
+     const label=name+' '+parentName;
+     if(label.includes('tree'))node.material=treeMaterial;
+     else if(label.includes('green'))node.material=greenMaterial;
+     else if(label.includes('building'))node.material=buildingMaterial;
+     else node.material=groundMaterial;
+     node.frustumCulled=true;node.geometry.computeBoundingBox();
+     worldMeshes.push(node);
+     if(label.includes('ground')||label.includes('greenareas')||label.includes('road'))groundMeshes.push(node);
+     if(label.includes('buildings')){
+       const b=new THREE.Box3().setFromObject(node);
+       const size=b.getSize(new THREE.Vector3());
+       if(size.x>1.2&&size.z>1.2&&size.y>1.5&&size.y<100){
+         const entry={minX:b.min.x,maxX:b.max.x,minY:b.min.y,maxY:b.max.y,minZ:b.min.z,maxZ:b.max.z};
+         solidBoxes.push(entry);
+         const cell=35,x0=Math.floor(entry.minX/cell),x1=Math.floor(entry.maxX/cell),z0=Math.floor(entry.minZ/cell),z1=Math.floor(entry.maxZ/cell);
+         for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=x+','+z;if(!collisionGrid.has(k))collisionGrid.set(k,[]);collisionGrid.get(k).push(entry);}
+       }
+     }
+   });
+   findSpawn(box);
+   loaded=true;loading=false;
+   $('townLoading').classList.add('done');setTimeout(()=>$('townLoading').hidden=true,650);
+   $('townHelp').textContent='WASD：移動　SPACE：ジャンプ　SHIFT：ダッシュ　クリック：視点操作';
+   loop();
+ },undefined,error=>{
+   loading=false;$('townLoading').querySelector('b').textContent='OBJを読み込めませんでした';
+   $('townLoading').querySelector('small').textContent='ファイルの公開設定と通信状態を確認してください';
+   console.error(error);
+ });
+}
+function groundAt(x,z,fromY){
+ const targets=groundMeshes.length?groundMeshes:worldMeshes;
+ raycaster.set(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0));
+ const hits=raycaster.intersectObjects(targets,false);
+ for(const hit of hits){
+   if(hit.face){const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);if(n.y>.72)return hit.point.y;}
+ }
+ return null;
+}
+function blocked(x,z,y){
+ const cell=35,near=collisionGrid.get(Math.floor(x/cell)+','+Math.floor(z/cell))||[];
+ for(const b of near){
+   if(y+player.height<b.minY-.15||y>b.maxY+.25)continue;
+   const cx=THREE.MathUtils.clamp(x,b.minX,b.maxX),cz=THREE.MathUtils.clamp(z,b.minZ,b.maxZ);
+   if(Math.hypot(x-cx,z-cz)<player.radius)return true;
+ }
+ return false;
+}
+function findSpawn(bounds){
+ const size=bounds.getSize(new THREE.Vector3());
+ const candidates=[];
+ // Search a small grid around the center for a flat, open outdoor surface.
+ for(let ix=-5;ix<=5;ix++)for(let iz=-5;iz<=5;iz++){
+   const x=ix*size.x*.045,z=iz*size.z*.045;
+   const y=groundAt(x,z,bounds.max.y+20);
+   if(y===null||blocked(x,z,y))continue;
+   candidates.push({x,z,y,score:Math.abs(ix)+Math.abs(iz)});
+ }
+ candidates.sort((a,b)=>a.score-b.score);
+ const p=candidates[0]||{x:0,z:0,y:bounds.min.y+2};
+ player.x=p.x;player.z=p.z;playerY=p.y+1.8;groundHeight=p.y;onGround=true;verticalSpeed=0;
+ camera.position.set(player.x,playerY,player.z);
+ $('townPosition').textContent='探索地点を読み込みました';
+}
+function resize(){if(!renderer||!camera)return;const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+window.addEventListener('resize',resize);
+function move(dt){
+ const forward=(keys.KeyW||keys.ArrowUp||touch.forward?1:0)-(keys.KeyS||keys.ArrowDown||touch.back?1:0);
+ const side=(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0);
+ const speed=player.speed*((keys.ShiftLeft||keys.ShiftRight)?1.65:1);
+ const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side),dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side);
+ const len=Math.hypot(dx,dz)||1,step=speed*dt;
+ const nx=player.x+dx/len*step,nz=player.z+dz/len*step;
+ if(!blocked(nx,player.z,playerY))player.x=nx;
+ if(!blocked(player.x,nz,playerY))player.z=nz;
+ if((keys.Space||touch.jump)&&onGround){verticalSpeed=8.5;onGround=false;}
+ verticalSpeed-=22*dt;playerY+=verticalSpeed*dt;
+ const floor=groundAt(player.x,player.z,playerY+2.2);
+ if(floor!==null&&verticalSpeed<=0&&playerY<=floor+1.8){playerY=floor+1.8;verticalSpeed=0;onGround=true;groundHeight=floor;}
+ if(playerY<-80){const y=groundAt(0,0,250);player.x=0;player.z=0;playerY=(y??0)+2;verticalSpeed=0;}
+}
+function loop(){
+ if(screen.hidden){raf=0;return;}
+ raf=requestAnimationFrame(loop);
+ const dt=Math.min(clock.getDelta(),.04);
+ move(dt);
+ camera.position.set(player.x,playerY+.05,player.z);
+ const look=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ camera.lookAt(camera.position.clone().add(look));
+ renderer.render(scene,camera);
+ $('townPosition').textContent='X '+Math.round(player.x)+' m　Z '+Math.round(player.z)+' m';
+}
+const canvas=$('townCanvas');
+canvas.addEventListener('click',()=>{if(loaded&&!screen.hidden&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.();});
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas)return;});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-1.35,1.35);});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+document.addEventListener('keyup',e=>{keys[e.code]=false;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k of Object.keys(keys))keys[k]=false;});
+document.querySelectorAll('[data-town-move]').forEach(btn=>{
+ const key=btn.dataset.townMove;
+ const down=e=>{e.preventDefault();touch[key]=true;};const up=e=>{e.preventDefault();touch[key]=false;};
+ btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
+});
+$('townJump')?.addEventListener('pointerdown',e=>{e.preventDefault();touch.jump=true;setTimeout(()=>touch.jump=false,130);});
