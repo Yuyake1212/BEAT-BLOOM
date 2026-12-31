@@ -515,3 +515,10 @@
 #townFly{background:#285c50e8;border-color:#a6e9ce99}
 #townFly:active,.town-flight-controls button:active{filter:brightness(1.3);transform:scale(.96)}
 @media(max-width:760px){.town-flight-controls{display:grid;justify-items:center;gap:5px}.town-flight-controls button{height:42px;min-width:57px}.town-mobile{align-items:flex-end}}
+
+/* TOWN TAG GAME */
+.town-tag-hud{position:absolute;top:15px;right:15px;display:flex;align-items:center;gap:13px;padding:10px 12px;border:1px solid #e3fff044;border-radius:9px;background:#102522e8;color:#effff8;backdrop-filter:blur(9px);z-index:4}
+.town-tag-hud>div{display:grid;gap:3px;min-width:40px}.town-tag-hud small{font:700 7px "DM Sans",sans-serif;letter-spacing:.16em;color:#a9cbbc}.town-tag-hud b{font:700 16px "DM Sans",sans-serif}.town-tag-hud button{border:1px solid #b9f0d099;border-radius:7px;padding:9px 12px;background:#4d9677;color:white;font-size:10px;font-weight:700;cursor:pointer}
+.town-tag-message{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;border:1px solid #e1fff099;border-radius:12px;background:#102522ed;color:white;font-size:clamp(18px,3vw,30px);font-weight:900;white-space:nowrap;text-align:center;box-shadow:0 12px 45px #0008;pointer-events:none}
+.town-tag-message[hidden]{display:none}
+@media(max-width:760px){.town-tag-hud{top:65px;right:9px;gap:7px;padding:7px 8px}.town-tag-hud>div{min-width:30px}.town-tag-hud b{font-size:12px}.town-tag-hud button{font-size:8px;padding:8px}.town-tag-message{white-space:normal;width:max-content;max-width:85%;text-align:center}}
