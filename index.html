@@ -35,6 +35,7 @@
         <span class="hub-card-copy"><small>STORY ADVENTURE · CHAPTER 01–02</small><b>STORY WORLD</b><span>選択で変わる、記憶と音楽の物語。</span><i>PLAY STORY　↗</i></span>
       </button>
       <button class="hub-game-card arena-game-card" id="openSkyArena"><span class="hub-card-art arena-art"><span class="arena-art-core"></span><span class="arena-art-ring"></span><span class="arena-art-stars">✦　✧　✦</span></span><span class="hub-card-copy"><small>3D SURVIVAL · UP TO 8 PLAYERS</small><b>SKY ARENA</b><span>空に浮かぶ島々で、生き残りをかけたバトル。</span><i>ENTER ARENA　↗</i></span></button>
+      <button class="hub-game-card town-game-card" id="openTownExplore"><span class="hub-card-art town-art"><span class="town-art-buildings">▥　▤　▥</span><span class="town-art-road"></span><span class="town-art-label">REAL 3D MAP</span></span><span class="hub-card-copy"><small>3D FREE ROAM · YOUR SCHOOL & TOWN</small><b>SCHOOL EXPLORATION</b><span>学校と街を自由に歩いて探索する。</span><i>START EXPLORING　↗</i></span></button>
       <button class="hub-game-card sky-game-card" id="openSkyGame">
         <span class="hub-card-art sky-art"><span class="sky-art-island"></span><span class="sky-art-moon"></span><span class="sky-art-stars">✦　✧　·</span></span>
         <span class="hub-card-copy"><small>3D EXPLORATION · NEW WORLD</small><b>SKY ISLAND</b><span>浮島を歩き、秘密を見つける自由な旅。</span><i>EXPLORE　↗</i></span>
@@ -59,6 +60,12 @@
     <div class="sky-bottom"><span>WASD 移動　SPACE ジャンプ　SHIFT ダッシュ</span><span>クリックでマウス視点操作</span></div>
   </main>
 
+
+  <main class="town-game-screen" id="townGameScreen" hidden>
+    <div class="town-topbar"><button class="town-back" id="townBack">← ゲーム一覧</button><div><small>BEAT BLOOM · FREE ROAM</small><b>SCHOOL EXPLORATION</b></div><button class="town-fullscreen" id="townFullscreen">全画面</button></div>
+    <div class="town-viewport" id="townViewport"><canvas id="townCanvas"></canvas><div class="town-loading" id="townLoading"><span></span><b>学校と街を読み込んでいます</b><small>3D MAP LOADING · 初回は少し時間がかかります</small></div><div class="town-hud"><b>FREE EXPLORATION</b><span id="townPosition">MAP LOADING...</span></div><div class="town-help" id="townHelp">WASD：移動　SPACE：ジャンプ　SHIFT：ダッシュ　マウス：視点</div><div class="town-mobile" id="townMobile"><div class="town-pad"><button data-town-move="forward">▲</button><div><button data-town-move="left">◀</button><button data-town-move="back">▼</button><button data-town-move="right">▶</button></div></div><button id="townJump">JUMP</button></div></div>
+    <div class="town-bottom"><span>学校の敷地・周辺の街を自由に探索できます</span><span>クリックで視点操作 · ESCで解除</span></div>
+  </main>
   <main class="arena-game-screen" id="arenaGameScreen" hidden>
     <div class="arena-topbar">
       <button class="arena-back" id="arenaBack">← ゲーム一覧</button>
@@ -136,6 +143,6 @@
   <script src="js/game.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
   <script type="module" src="js/sky-island.js"></script>
-  <script type="module" src="js/sky-arena.js"></script>
+  <script type="module" src="js/sky-arena.js"></script>\n  <script type="module" src="js/town-explore.js"></script>
 </body>
 </html>
