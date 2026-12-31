@@ -166,11 +166,12 @@ function moveEnemy(dt){
    if(Math.hypot(player.x-enemy.x,player.z-enemy.z)<1.38&&Math.abs(playerY-enemy.y)<2.15){endTag(true);return;}
    enemy.pathTimer-=dt;
    if(enemy.pathTimer<=0||!enemy.path.length){
-     enemy.pathTimer=.82+Math.random()*.12;const cell=2,limit=12,dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],queue=[{x:0,z:0,parent:-1}],visited=new Map([['0,0',0]]);let goal=-1,head=0;
-     while(head<queue.length&&queue.length<520){const node=queue[head],idx=head++,wx=enemy.x+node.x*cell,wz=enemy.z+node.z*cell;if(Math.hypot(player.x-wx,player.z-wz)<3){goal=idx;break;}
+     enemy.pathTimer=.82+Math.random()*.12;const cell=2,limit=12,dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],queue=[{x:0,z:0,parent:-1}],visited=new Map([['0,0',0]]);let goal=-1,best=0,bestDist=Math.hypot(player.x-enemy.x,player.z-enemy.z),head=0;
+     while(head<queue.length&&queue.length<650){const node=queue[head],idx=head++,wx=enemy.x+node.x*cell,wz=enemy.z+node.z*cell,playerDist=Math.hypot(player.x-wx,player.z-wz);if(playerDist<bestDist){bestDist=playerDist;best=idx;}if(playerDist<3){goal=idx;break;}
        for(const [sx,sz] of dirs){const gx=node.x+sx,gz=node.z+sz,key=gx+','+gz;if(Math.abs(gx)>limit||Math.abs(gz)>limit||visited.has(key))continue;const nx=enemy.x+gx*cell,nz=enemy.z+gz*cell;if(blocked(nx,nz,enemy.y+.05))continue;if(sx&&sz&&(blocked(enemy.x+gx*cell,enemy.z+node.z*cell,enemy.y+.05)||blocked(enemy.x+node.x*cell,enemy.z+gz*cell,enemy.y+.05)))continue;visited.set(key,queue.length);queue.push({x:gx,z:gz,parent:idx});}
      }
-     if(goal>=0){const route=[];let at=goal;while(at>0){const n=queue[at];route.push({x:enemy.x+n.x*cell,z:enemy.z+n.z*cell});at=n.parent;}enemy.path=route.reverse();}else enemy.path=[];
+     if(goal<0)goal=best;
+     if(goal>0){const route=[];let at=goal;while(at>0){const n=queue[at];route.push({x:enemy.x+n.x*cell,z:enemy.z+n.z*cell});at=n.parent;}enemy.path=route.reverse();}else enemy.path=[];
    }
    let target=enemy.path[0];if(target&&Math.hypot(target.x-enemy.x,target.z-enemy.z)<.72){enemy.path.shift();target=enemy.path[0];}
    const aim=target||{x:player.x,z:player.z},vx=aim.x-enemy.x,vz=aim.z-enemy.z,vlen=Math.hypot(vx,vz)||1,step=Math.min(enemy.speed*dt,vlen),nx=enemy.x+vx/vlen*step,nz=enemy.z+vz/vlen*step;
