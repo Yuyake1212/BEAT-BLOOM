@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const hub=$('arcadeHub'), screen=$('townGameScreen'), viewport=$('townViewport');
 let scene,camera,renderer,clock,raf=0,loaded=false,loading=false,playerY=0,verticalSpeed=0,onGround=false,yaw=0,pitch=-.12,flying=false;
 let mapRoot=null,worldMeshes=[],groundMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;
-let tagState='ready',tagTime=90,tagElapsed=0,tagEnemy=null,tagEnemyGroup=null,tagEnemyGround=0,tagEnemyCheck=0,tagMessageTimer=0;
+let tagState='ready',tagTime=90,tagElapsed=0,tagCountdown=10,tagEnemy=null,tagEnemyGroup=null,tagCage=null,tagEnemyGround=0,tagEnemyCheck=0,tagMessageTimer=0;
 const tagClock=()=>Math.max(0,Math.ceil(tagTime));
 const keys=Object.create(null),touch=Object.create(null),raycaster=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
 const player={x:0,z:0,radius:.48,height:1.75,speed:6.2};
@@ -67,6 +67,7 @@ function start(){
      }
    });
    findSpawn(box);
+   createTagEnemy();
    loaded=true;loading=false;
    $('townLoading').classList.add('done');setTimeout(()=>$('townLoading').hidden=true,650);
    $('townHelp').textContent='WASD：移動　SPACE：ジャンプ　SHIFT：ダッシュ　クリック：視点操作';
@@ -120,20 +121,28 @@ function createTagEnemy(){
  tagEnemyGroup=group;scene.add(group);
  const dirs=[];for(let i=0;i<24;i++){const a=i*Math.PI/12;dirs.push({x:Math.cos(a),z:Math.sin(a)});}
  let best=null;
- for(const d of dirs){const x=player.x+d.x*22,z=player.z+d.z*22,y=groundAt(x,z,playerY+35);if(y===null||blocked(x,z,y+0.1))continue;const score=Math.abs(y-groundHeight)+Math.random()*.15;if(!best||score<best.score)best={x,z,y,score};}
+ for(const d of dirs){const x=player.x+d.x*14,z=player.z+d.z*14,y=groundAt(x,z,playerY+35);if(y===null||blocked(x,z,y+0.1))continue;const score=Math.abs(y-groundHeight)+Math.random()*.15;if(!best||score<best.score)best={x,z,y,score};}
  const p=best||{x:player.x+18,z:player.z+12,y:groundHeight};
  tagEnemy={x:p.x,z:p.z,y:p.y,radius:.48,speed:4.8};group.position.set(p.x,p.y,p.z);group.visible=false;
+ const cage=new THREE.Group();
+ const metal=new THREE.MeshStandardMaterial({color:0x59636d,metalness:.72,roughness:.35});
+ const addBar=(x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),metal);m.position.set(x,y,z);cage.add(m);};
+ const w=3.2,h=3.1,d=3.2;
+ for(const x of [-w/2,w/2])for(const z of [-d/2,d/2])addBar(x,h/2,z,.13,h,.13);
+ for(let y=.25;y<h;y+=.55)for(let i=-2;i<=2;i++){const v=i*.58;addBar(v,y,-d/2,.07,.07,.07);addBar(v,y,d/2,.07,.07,.07);addBar(-w/2,y,v,.07,.07,.07);addBar(w/2,y,v,.07,.07,.07);}
+ for(const y of [0,h])for(let i=-2;i<=2;i++){const v=i*.58;addBar(v,y,-d/2,.08,.08,.08);addBar(v,y,d/2,.08,.08,.08);addBar(-w/2,y,v,.08,.08,.08);addBar(w/2,y,v,.08,.08,.08);}
+ cage.position.set(p.x,p.y,p.z);scene.add(cage);cage.visible=false;tagCage=cage;
 }
 function tagStart(){
- if(!loaded)return;
- tagState='playing';tagTime=90;tagElapsed=0;flying=false;verticalSpeed=0;onGround=true;
- if(tagEnemyGroup){tagEnemyGroup.visible=true;}
- $('townFly').textContent='飛行：OFF';$('townTagStart').textContent='リスタート';
- $('townTagStatus').textContent='逃走中';$('townTagMessage').hidden=true;
+ if(!loaded||!tagEnemy)return;
+ tagState='countdown';tagCountdown=10;tagTime=90;tagElapsed=0;flying=false;verticalSpeed=0;onGround=true;
+ $('townFly').textContent='飛行：OFF';$('townTagStart').textContent='やり直す';
+ $('townTagStatus').textContent='開始まで 10 秒';$('townTagMessage').hidden=true;
  const dirs=[];for(let i=0;i<24;i++){const a=i*Math.PI/12;dirs.push({x:Math.cos(a),z:Math.sin(a)});}
- let p=null;for(const d of dirs){const x=player.x+d.x*22,z=player.z+d.z*22,y=groundAt(x,z,playerY+35);if(y!==null&&!blocked(x,z,y+0.1)){p={x,z,y};break;}}
- if(p){tagEnemy.x=p.x;tagEnemy.z=p.z;tagEnemy.y=p.y;tagEnemyGroup.position.set(p.x,p.y,p.z);}
- $('townTagTime').textContent='90';$('townHelp').textContent='鬼から逃げろ！ WASD移動・SPACEジャンプ・SHIFTダッシュ';
+ let p=null;for(const d of dirs){const x=player.x+d.x*14,z=player.z+d.z*14,y=groundAt(x,z,playerY+35);if(y!==null&&!blocked(x,z,y+0.1)){p={x,z,y};break;}}
+ if(p){tagEnemy.x=p.x;tagEnemy.z=p.z;tagEnemy.y=p.y;tagEnemyGroup.position.set(p.x,p.y,p.z);tagCage.position.set(p.x,p.y,p.z);}
+ tagEnemyGroup.visible=true;if(tagCage)tagCage.visible=true;
+ $('townTagTime').textContent='10';$('townHelp').textContent='CPUが檻から出るまで10秒！準備しよう';
 }
 function endTag(caught){
  if(tagState!=='playing')return;
@@ -144,7 +153,15 @@ function endTag(caught){
  $('townHelp').textContent='鬼ごっこ終了　もう一度遊ぶボタンで再挑戦';
 }
 function moveEnemy(dt){
- if(tagState!=='playing'||!tagEnemy)return;
+ if(!tagEnemy)return;
+ if(tagState==='countdown'){
+   tagCountdown=Math.max(0,tagCountdown-dt);
+   $('townTagTime').textContent=String(Math.ceil(tagCountdown));
+   $('townTagStatus').textContent='開始まで '+Math.ceil(tagCountdown)+' 秒';
+   if(tagCountdown<=0){tagState='playing';tagElapsed=0;tagTime=90;if(tagCage)tagCage.visible=false;$('townTagStatus').textContent='逃走中';$('townHelp').textContent='鬼から逃げろ！ WASD移動・SPACEジャンプ・SHIFTダッシュ';}
+   else return;
+ }
+ if(tagState!=='playing')return;
  tagElapsed+=dt;tagTime=Math.max(0,90-tagElapsed);$('townTagTime').textContent=tagClock();
  const dx=player.x-tagEnemy.x,dz=player.z-tagEnemy.z,dist=Math.hypot(dx,dz);
  if(dist<1.38&&Math.abs(playerY-tagEnemy.y)<2.15){endTag(true);return;}
@@ -178,8 +195,9 @@ function move(dt){
  const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side),dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side);
  const len=Math.hypot(dx,dz)||1,step=speed*dt;
  const nx=player.x+dx/len*step,nz=player.z+dz/len*step;
- if(!blocked(nx,player.z,playerY))player.x=nx;
- if(!blocked(player.x,nz,playerY))player.z=nz;
+ const feetY=playerY-1.8;
+ if(!blocked(nx,player.z,feetY))player.x=nx;
+ if(!blocked(player.x,nz,feetY))player.z=nz;
  if(flying){
    const vertical=((keys.Space||touch.jump)?1:0)-((keys.ControlLeft||keys.ControlRight||touch.down)?1:0);
    playerY+=vertical*(keys.ShiftLeft||keys.ShiftRight?30:13)*dt;
@@ -197,6 +215,7 @@ function loop(){
  raf=requestAnimationFrame(loop);
  const dt=Math.min(clock.getDelta(),.04);
  move(dt);
+ moveEnemy(dt);
  camera.position.set(player.x,playerY+.05,player.z);
  const look=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
  camera.lookAt(camera.position.clone().add(look));
