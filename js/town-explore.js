@@ -4,7 +4,7 @@ import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/j
 const $=id=>document.getElementById(id);
 const hub=$('arcadeHub'), screen=$('townGameScreen'), viewport=$('townViewport');
 let scene,camera,renderer,clock,raf=0,loaded=false,loading=false,playerY=0,verticalSpeed=0,onGround=false,yaw=0,pitch=-.12,flying=false;
-let mapRoot=null,worldMeshes=[],groundMeshes=[],buildingMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;
+let mapRoot=null,worldMeshes=[],groundMeshes=[],buildingMeshes=[],parkourMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;
 let tagState='ready',tagTime=90,tagElapsed=0,tagCountdown=10,tagEnemies=[],tagCages=[];
 const tagBgm=new Audio(new URL('../sky-arena-bgm.mp3',import.meta.url).href);tagBgm.loop=true;tagBgm.volume=.38;
 const tagClock=()=>Math.max(0,Math.ceil(tagTime));
@@ -39,7 +39,7 @@ function start(){
    const box=new THREE.Box3().setFromObject(obj);
    const span=box.getSize(new THREE.Vector3());
    scene.add(obj);
-   worldMeshes=[];groundMeshes=[];buildingMeshes=[];solidBoxes=[];collisionGrid.clear();
+   worldMeshes=[];groundMeshes=[];buildingMeshes=[];parkourMeshes=[];solidBoxes=[];collisionGrid.clear();
    const groundMaterial=new THREE.MeshStandardMaterial({color:0x87958a,roughness:1,side:THREE.DoubleSide});
    const buildingMaterial=new THREE.MeshStandardMaterial({color:0x9b9b96,roughness:.95,side:THREE.DoubleSide});
    const treeMaterial=new THREE.MeshStandardMaterial({color:0x587d5a,roughness:1,side:THREE.DoubleSide});
@@ -68,6 +68,7 @@ function start(){
        }
      }
    });
+   createParkourRoutes();
    findSpawn(box);
    createTagEnemy();
    loaded=true;loading=false;
@@ -90,11 +91,28 @@ function groundAt(x,z,fromY){
  return null;
 }
 function surfaceAt(x,z,fromY){
- const targets=[...groundMeshes,...buildingMeshes];
+ const targets=[...groundMeshes,...buildingMeshes,...parkourMeshes];
  raycaster.set(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0));
  const hits=raycaster.intersectObjects(targets,false);
  for(const hit of hits){if(hit.face){const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);if(n.y>.72)return hit.point.y;}}
  return null;
+}
+function createParkourRoutes(){
+ const candidates=solidBoxes.filter(b=>b.maxX-b.minX>8&&b.maxZ-b.minZ>8&&b.maxY-b.minY>7&&b.maxY-b.minY<75).sort((a,b)=>(b.maxY-b.minY)-(a.maxY-a.minY));
+ const chosen=[];
+ for(const b of candidates){
+   const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+   if(chosen.some(p=>Math.hypot(cx-p.x,cz-p.z)<18))continue;
+   chosen.push({x:cx,z:cz});
+   const height=b.maxY-b.minY,steps=Math.min(18,Math.floor((height-1.5)/2.35));
+   for(let i=0;i<steps;i++){
+     const y=b.minY+1.8+i*2.35;if(y+0.35>=b.maxY)break;
+     const x=b.minX-2.05+(i%2)*.65,z=cz+(i%2?1.05:-1.05);
+     const platform=new THREE.Mesh(new THREE.BoxGeometry(3.25,.42,3.25),new THREE.MeshStandardMaterial({color:0x8a9da4,roughness:.82,metalness:.12}));
+     platform.position.set(x,y,z);platform.receiveShadow=false;platform.castShadow=false;scene.add(platform);parkourMeshes.push(platform);
+   }
+   if(chosen.length>=18)break;
+ }
 }
 function blocked(x,z,y){
  const cell=35,near=collisionGrid.get(Math.floor(x/cell)+','+Math.floor(z/cell))||[];
