@@ -11,7 +11,9 @@ const tagClock=()=>Math.max(0,Math.ceil(tagTime));
 const keys=Object.create(null),touch=Object.create(null),raycaster=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
 const player={x:0,z:0,radius:.48,height:1.75,speed:6.2};
 const mapUrl=new URL('../topoexport_3D_modeling.obj',import.meta.url).href;
-function showHub(){tagBgm.pause();tagBgm.currentTime=0;if(document.pointerLockElement)document.exitPointerLock();screen.hidden=true;hub.hidden=false;if(raf)cancelAnimationFrame(raf);raf=0;}
+function pauseStoryMusic(){for(const id of ['titleAudio','chapter2Audio']){const a=$(id);if(a)a.pause();}}
+function resumeStoryMusic(){if(window.__beatBloomResumeMusic)window.__beatBloomResumeMusic();}
+function showHub(){tagBgm.pause();tagBgm.currentTime=0;resumeStoryMusic();if(document.pointerLockElement)document.exitPointerLock();screen.hidden=true;hub.hidden=false;if(raf)cancelAnimationFrame(raf);raf=0;}
 $('openTownExplore')?.addEventListener('click',()=>{hub.hidden=true;screen.hidden=false;start();});
 $('townBack')?.addEventListener('click',showHub);
 $('townFullscreen')?.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await screen.requestFullscreen();}catch{$('townHelp').textContent='全画面表示に対応していません';}});
@@ -161,19 +163,19 @@ function createTagEnemy(){
    for(let y=.25;y<h;y+=.55)for(let j=-2;j<=2;j++){const v=j*.58;addBar(v,y,-d/2,.07,.07,.07);addBar(v,y,d/2,.07,.07,.07);addBar(-w/2,y,v,.07,.07,.07);addBar(w/2,y,v,.07,.07,.07);}
    for(const y of [0,h])for(let j=-2;j<=2;j++){const v=j*.58;addBar(v,y,-d/2,.08,.08,.08);addBar(v,y,d/2,.08,.08,.08);addBar(-w/2,y,v,.08,.08,.08);addBar(w/2,y,v,.08,.08,.08);}
    cage.position.set(p.x,p.y,p.z);cage.visible=false;scene.add(cage);
-   tagEnemies.push({x:p.x,z:p.z,y:p.y,speed:5.8+Math.random()*.65,path:[],pathTimer:i*.07,group});tagCages.push(cage);
+   tagEnemies.push({x:p.x,z:p.z,y:p.y,vy:0,speed:6.15+Math.random()*.75,path:[],pathTimer:i*.07,surfaceTimer:0,group});tagCages.push(cage);
  }
 }
 function tagStart(){
  if(!loaded||!tagEnemies.length)return;
- tagBgm.pause();tagBgm.currentTime=0;tagBgm.play().catch(()=>{$('townHelp').textContent='BGMを再生できません。画面をクリックして再試行してください';});
+ pauseStoryMusic();tagBgm.pause();tagBgm.currentTime=0;tagBgm.play().catch(()=>{$('townHelp').textContent='BGMを再生できません。画面をクリックして再試行してください';});
  tagState='countdown';tagCountdown=10;tagTime=90;tagElapsed=0;flying=false;verticalSpeed=0;onGround=true;
  $('townFly').textContent='飛行：OFF';$('townTagStart').textContent='やり直す';$('townTagStatus').textContent='開始まで 10 秒';$('townTagMessage').hidden=true;
  tagEnemies.forEach((enemy,i)=>{enemy.path=[];enemy.pathTimer=i*.07;enemy.group.position.set(enemy.x,enemy.y,enemy.z);enemy.group.visible=true;tagCages[i].position.set(enemy.x,enemy.y,enemy.z);tagCages[i].visible=true;});
  $('townTagTime').textContent='10';$('townHelp').textContent='町の10体のCPUが檻から出るまで10秒！準備しよう';
 }
 function endTag(caught){
- if(tagState!=='playing')return;tagState=caught?'caught':'won';tagEnemies.forEach(enemy=>enemy.group.visible=false);tagBgm.pause();
+ if(tagState!=='playing')return;tagState=caught?'caught':'won';tagEnemies.forEach(enemy=>enemy.group.visible=false);tagBgm.pause();resumeStoryMusic();
  $('townTagStatus').textContent=caught?'捕まった':'逃げ切り！';$('townTagMessage').textContent=caught?'つかまった！ もう一度挑戦しよう':'逃げ切り成功！';$('townTagMessage').hidden=false;$('townTagStart').textContent='もう一度遊ぶ';$('townHelp').textContent='鬼ごっこ終了　もう一度遊ぶボタンで再挑戦';
 }
 function moveEnemy(dt){
@@ -191,10 +193,18 @@ function moveEnemy(dt){
      if(goal<0)goal=best;
      if(goal>0){const route=[];let at=goal;while(at>0){const n=queue[at];route.push({x:enemy.x+n.x*cell,z:enemy.z+n.z*cell});at=n.parent;}enemy.path=route.reverse();}else enemy.path=[];
    }
-   let target=enemy.path[0];if(target&&Math.hypot(target.x-enemy.x,target.z-enemy.z)<.72){enemy.path.shift();target=enemy.path[0];}
+   let target=enemy.path[0];if(target&&Math.hypot(target.x-enemy.x,target.z-enemy.z)<.85){enemy.path.shift();target=enemy.path[0];}
+   const horizontalGap=Math.hypot(player.x-enemy.x,player.z-enemy.z);
+   // Jump automatically when the player escapes onto a higher surface.
+   if(enemy.vy===0&&horizontalGap<25&&playerY-1.8>enemy.y+1.05)enemy.vy=10.8;
    const aim=target||{x:player.x,z:player.z},vx=aim.x-enemy.x,vz=aim.z-enemy.z,vlen=Math.hypot(vx,vz)||1,step=Math.min(enemy.speed*dt,vlen),nx=enemy.x+vx/vlen*step,nz=enemy.z+vz/vlen*step;
-   if(!blocked(nx,nz,enemy.y+.05)){enemy.x=nx;enemy.z=nz;}else{enemy.path=[];enemy.pathTimer=0;}
-   enemy.y=groundAt(enemy.x,enemy.z,enemy.y+5)??enemy.y;enemy.group.position.set(enemy.x,enemy.y,enemy.z);enemy.group.rotation.y=-Math.atan2(player.z-enemy.z,player.x-enemy.x)+Math.PI/2;
+   const airborne=enemy.vy>0;
+   if(!blocked(nx,nz,enemy.y+(airborne?1.05:0)+.05)){enemy.x=nx;enemy.z=nz;}else if(!airborne){enemy.path=[];enemy.pathTimer=0;if(horizontalGap<18)enemy.vy=10.8;}
+   enemy.vy-=22*dt;const nextY=enemy.y+enemy.vy*dt;
+   enemy.surfaceTimer-=dt;
+   if(enemy.surfaceTimer<=0){enemy.surfaceTimer=.09;const floor=surfaceAt(enemy.x,enemy.z,Math.max(nextY,enemy.y)+4.5);if(floor!==null&&enemy.vy<=0&&nextY<=floor+.08){enemy.y=floor;enemy.vy=0;}else if(enemy.vy!==0){enemy.y=nextY;}}
+   else if(enemy.vy!==0)enemy.y=nextY;
+   enemy.group.position.set(enemy.x,enemy.y,enemy.z);enemy.group.rotation.y=-Math.atan2(player.z-enemy.z,player.x-enemy.x)+Math.PI/2;
  }
  if(tagTime<=0)endTag(false);
 }
