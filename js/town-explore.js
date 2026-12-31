@@ -3,7 +3,7 @@ import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/j
 
 const $=id=>document.getElementById(id);
 const hub=$('arcadeHub'), screen=$('townGameScreen'), viewport=$('townViewport');
-let scene,camera,renderer,clock,raf=0,loaded=false,loading=false,playerY=0,verticalSpeed=0,onGround=false,yaw=0,pitch=-.12;
+let scene,camera,renderer,clock,raf=0,loaded=false,loading=false,playerY=0,verticalSpeed=0,onGround=false,yaw=0,pitch=-.12,flying=false;
 let mapRoot=null,worldMeshes=[],groundMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;
 const keys=Object.create(null),touch=Object.create(null),raycaster=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
 const player={x:0,z:0,radius:.48,height:1.75,speed:6.2};
@@ -111,19 +111,31 @@ function findSpawn(bounds){
 }
 function resize(){if(!renderer||!camera)return;const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 window.addEventListener('resize',resize);
+function setFlying(value){
+ flying=!!value;
+ verticalSpeed=0;
+ $('townFly').textContent=flying?'飛行中：ON':'飛行：OFF';
+ $('townHelp').textContent=flying?'飛行中：WASD移動　SPACE上昇　CTRL下降　SHIFT高速':'WASD：移動　SPACE：ジャンプ　SHIFT：ダッシュ　F：飛行切替';
+}
 function move(dt){
  const forward=(keys.KeyW||keys.ArrowUp||touch.forward?1:0)-(keys.KeyS||keys.ArrowDown||touch.back?1:0);
  const side=(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0);
- const speed=player.speed*((keys.ShiftLeft||keys.ShiftRight)?1.65:1);
+ const speed=player.speed*((keys.ShiftLeft||keys.ShiftRight)?(flying?3.2:1.65):1);
  const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side),dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side);
  const len=Math.hypot(dx,dz)||1,step=speed*dt;
  const nx=player.x+dx/len*step,nz=player.z+dz/len*step;
  if(!blocked(nx,player.z,playerY))player.x=nx;
  if(!blocked(player.x,nz,playerY))player.z=nz;
- if((keys.Space||touch.jump)&&onGround){verticalSpeed=8.5;onGround=false;}
- verticalSpeed-=22*dt;playerY+=verticalSpeed*dt;
- const floor=groundAt(player.x,player.z,playerY+2.2);
- if(floor!==null&&verticalSpeed<=0&&playerY<=floor+1.8){playerY=floor+1.8;verticalSpeed=0;onGround=true;groundHeight=floor;}
+ if(flying){
+   const vertical=((keys.Space||touch.jump)?1:0)-((keys.ControlLeft||keys.ControlRight||touch.down)?1:0);
+   playerY+=vertical*(keys.ShiftLeft||keys.ShiftRight?30:13)*dt;
+   verticalSpeed=0;onGround=false;
+ }else{
+   if((keys.Space||touch.jump)&&onGround){verticalSpeed=8.5;onGround=false;}
+   verticalSpeed-=22*dt;playerY+=verticalSpeed*dt;
+   const floor=groundAt(player.x,player.z,playerY+2.2);
+   if(floor!==null&&verticalSpeed<=0&&playerY<=floor+1.8){playerY=floor+1.8;verticalSpeed=0;onGround=true;groundHeight=floor;}
+ }
  if(playerY<-80){const y=groundAt(0,0,250);player.x=0;player.z=0;playerY=(y??0)+2;verticalSpeed=0;}
 }
 function loop(){
@@ -141,7 +153,7 @@ const canvas=$('townCanvas');
 canvas.addEventListener('click',()=>{if(loaded&&!screen.hidden&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.();});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas)return;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-1.35,1.35);});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+document.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!screen.hidden){setFlying(!flying);return;}keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k of Object.keys(keys))keys[k]=false;});
 document.querySelectorAll('[data-town-move]').forEach(btn=>{
@@ -150,3 +162,7 @@ document.querySelectorAll('[data-town-move]').forEach(btn=>{
  btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
 });
 $('townJump')?.addEventListener('pointerdown',e=>{e.preventDefault();touch.jump=true;setTimeout(()=>touch.jump=false,130);});
+$('townFly')?.addEventListener('click',()=>setFlying(!flying));
+$('townDown')?.addEventListener('pointerdown',e=>{e.preventDefault();touch.down=true;});
+$('townDown')?.addEventListener('pointerup',()=>touch.down=false);
+$('townDown')?.addEventListener('pointercancel',()=>touch.down=false);
