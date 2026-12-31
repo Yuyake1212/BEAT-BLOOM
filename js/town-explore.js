@@ -6,11 +6,12 @@ const hub=$('arcadeHub'), screen=$('townGameScreen'), viewport=$('townViewport')
 let scene,camera,renderer,clock,raf=0,loaded=false,loading=false,playerY=0,verticalSpeed=0,onGround=false,yaw=0,pitch=-.12,flying=false;
 let mapRoot=null,worldMeshes=[],groundMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;
 let tagState='ready',tagTime=90,tagElapsed=0,tagCountdown=10,tagEnemy=null,tagEnemyGroup=null,tagCage=null,tagEnemyGround=0,tagEnemyCheck=0,tagMessageTimer=0;
+const tagBgm=new Audio('../sky-arena-bgm.mp3');tagBgm.loop=true;tagBgm.volume=.38;
 const tagClock=()=>Math.max(0,Math.ceil(tagTime));
 const keys=Object.create(null),touch=Object.create(null),raycaster=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
 const player={x:0,z:0,radius:.48,height:1.75,speed:6.2};
 const mapUrl=new URL('../topoexport_3D_modeling.obj',import.meta.url).href;
-function showHub(){if(document.pointerLockElement)document.exitPointerLock();screen.hidden=true;hub.hidden=false;if(raf)cancelAnimationFrame(raf);raf=0;}
+function showHub(){tagBgm.pause();tagBgm.currentTime=0;if(document.pointerLockElement)document.exitPointerLock();screen.hidden=true;hub.hidden=false;if(raf)cancelAnimationFrame(raf);raf=0;}
 $('openTownExplore')?.addEventListener('click',()=>{hub.hidden=true;screen.hidden=false;start();});
 $('townBack')?.addEventListener('click',showHub);
 $('townFullscreen')?.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await screen.requestFullscreen();}catch{$('townHelp').textContent='全画面表示に対応していません';}});
@@ -123,7 +124,7 @@ function createTagEnemy(){
  let best=null;
  for(const d of dirs){const x=player.x+d.x*14,z=player.z+d.z*14,y=groundAt(x,z,playerY+35);if(y===null||blocked(x,z,y+0.1))continue;const score=Math.abs(y-groundHeight)+Math.random()*.15;if(!best||score<best.score)best={x,z,y,score};}
  const p=best||{x:player.x+18,z:player.z+12,y:groundHeight};
- tagEnemy={x:p.x,z:p.z,y:p.y,radius:.48,speed:4.8};group.position.set(p.x,p.y,p.z);group.visible=false;
+ tagEnemy={x:p.x,z:p.z,y:p.y,radius:.48,speed:6.25,path:[],pathTimer:0};group.position.set(p.x,p.y,p.z);group.visible=false;
  const cage=new THREE.Group();
  const metal=new THREE.MeshStandardMaterial({color:0x59636d,metalness:.72,roughness:.35});
  const addBar=(x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),metal);m.position.set(x,y,z);cage.add(m);};
@@ -135,6 +136,7 @@ function createTagEnemy(){
 }
 function tagStart(){
  if(!loaded||!tagEnemy)return;
+ tagBgm.currentTime=0;tagBgm.play().catch(()=>{$('townHelp').textContent='BGMを再生できません。画面をクリックして再試行してください';});
  tagState='countdown';tagCountdown=10;tagTime=90;tagElapsed=0;flying=false;verticalSpeed=0;onGround=true;
  $('townFly').textContent='飛行：OFF';$('townTagStart').textContent='やり直す';
  $('townTagStatus').textContent='開始まで 10 秒';$('townTagMessage').hidden=true;
@@ -166,19 +168,45 @@ function moveEnemy(dt){
  const dx=player.x-tagEnemy.x,dz=player.z-tagEnemy.z,dist=Math.hypot(dx,dz);
  if(dist<1.38&&Math.abs(playerY-tagEnemy.y)<2.15){endTag(true);return;}
  if(tagTime<=0){endTag(false);return;}
- // Try several steering directions; choose the clearest route toward the player.
- const base=Math.atan2(dz,dx);let best=null;
- for(const offset of [0,.32,-.32,.68,-.68,1.15,-1.15,Math.PI]){
-  const a=base+offset,nx=tagEnemy.x+Math.cos(a)*tagEnemy.speed*dt,nz=tagEnemy.z+Math.sin(a)*tagEnemy.speed*dt;
-  if(blocked(nx,nz,tagEnemy.y+.05))continue;
-  const score=Math.hypot(player.x-nx,player.z-nz)+Math.abs(offset)*1.8;
-  if(!best||score<best.score)best={x:nx,z:nz,score};
+ // Rebuild a short local route periodically. Grid search lets the CPU go around buildings
+ // instead of repeatedly pushing into the wall between it and the player.
+ tagEnemy.pathTimer-=dt;
+ if(tagEnemy.pathTimer<=0||!tagEnemy.path.length){
+   tagEnemy.pathTimer=.38;
+   const cell=1.7,limit=18,dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+   const queue=[{x:0,z:0,parent:-1}],visited=new Map([['0,0',0]]);
+   let goal=-1,head=0;
+   while(head<queue.length&&queue.length<1500){
+     const node=queue[head],idx=head++;
+     const wx=tagEnemy.x+node.x*cell,wz=tagEnemy.z+node.z*cell;
+     if(Math.hypot(player.x-wx,player.z-wz)<2.45){goal=idx;break;}
+     for(const [sx,sz] of dirs){
+       const gx=node.x+sx,gz=node.z+sz,key=gx+','+gz;
+       if(Math.abs(gx)>limit||Math.abs(gz)>limit||visited.has(key))continue;
+       const nx=tagEnemy.x+gx*cell,nz=tagEnemy.z+gz*cell;
+       if(blocked(nx,nz,tagEnemy.y+.05))continue;
+       // Diagonal movement must not cut through the corner of a building.
+       if(sx&&sz&&(blocked(tagEnemy.x+gx*cell,tagEnemy.z+node.z*cell,tagEnemy.y+.05)||blocked(tagEnemy.x+node.x*cell,tagEnemy.z+gz*cell,tagEnemy.y+.05)))continue;
+       visited.set(key,queue.length);queue.push({x:gx,z:gz,parent:idx});
+     }
+   }
+   if(goal>=0){
+     const route=[];let at=goal;
+     while(at>0){const n=queue[at];route.push({x:tagEnemy.x+n.x*cell,z:tagEnemy.z+n.z*cell});at=n.parent;}
+     tagEnemy.path=route.reverse();
+   }else tagEnemy.path=[];
  }
- if(best){tagEnemy.x=best.x;tagEnemy.z=best.z;}
+ let target=tagEnemy.path[0];
+ if(target&&Math.hypot(target.x-tagEnemy.x,target.z-tagEnemy.z)<.65){tagEnemy.path.shift();target=tagEnemy.path[0];}
+ const aim=target||{x:player.x,z:player.z};
+ const vx=aim.x-tagEnemy.x,vz=aim.z-tagEnemy.z,vlen=Math.hypot(vx,vz)||1;
+ const step=Math.min(tagEnemy.speed*dt,vlen),nx=tagEnemy.x+vx/vlen*step,nz=tagEnemy.z+vz/vlen*step;
+ if(!blocked(nx,nz,tagEnemy.y+.05)){tagEnemy.x=nx;tagEnemy.z=nz;}
+ else {tagEnemy.path=[];tagEnemy.pathTimer=0;}
  tagEnemyCheck-=dt;
  if(tagEnemyCheck<=0){tagEnemyCheck=.22;const floor=groundAt(tagEnemy.x,tagEnemy.z,tagEnemy.y+5);if(floor!==null)tagEnemy.y=floor;}
  tagEnemyGroup.position.set(tagEnemy.x,tagEnemy.y,tagEnemy.z);
- tagEnemyGroup.rotation.y=-base+Math.PI/2;
+ tagEnemyGroup.rotation.y=-Math.atan2(player.z-tagEnemy.z,player.x-tagEnemy.x)+Math.PI/2;
 }
 function resize(){if(!renderer||!camera)return;const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 window.addEventListener('resize',resize);
