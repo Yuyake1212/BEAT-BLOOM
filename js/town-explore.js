@@ -4,7 +4,7 @@ import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/j
 const $=id=>document.getElementById(id);
 const hub=$('arcadeHub'), screen=$('townGameScreen'), viewport=$('townViewport');
 let scene,camera,renderer,clock,raf=0,loaded=false,loading=false,playerY=0,verticalSpeed=0,onGround=false,yaw=0,pitch=-.12,flying=false;
-let mapRoot=null,worldMeshes=[],groundMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;
+let mapRoot=null,worldMeshes=[],groundMeshes=[],solidBoxes=[],collisionGrid=new Map(),lastGroundCheck=0,groundHeight=0;\nlet tagState='ready',tagTime=90,tagElapsed=0,tagEnemy=null,tagEnemyGroup=null,tagEnemyGround=0,tagEnemyCheck=0,tagMessageTimer=0;\nconst tagClock=()=>Math.max(0,Math.ceil(tagTime));
 const keys=Object.create(null),touch=Object.create(null),raycaster=new THREE.Raycaster(),up=new THREE.Vector3(0,1,0);
 const player={x:0,z:0,radius:.48,height:1.75,speed:6.2};
 const mapUrl=new URL('../topoexport_3D_modeling.obj',import.meta.url).href;
@@ -109,6 +109,58 @@ function findSpawn(bounds){
  camera.position.set(player.x,playerY,player.z);
  $('townPosition').textContent='探索地点を読み込みました';
 }
+function createTagEnemy(){
+ if(tagEnemyGroup)scene.remove(tagEnemyGroup);
+ const group=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.82,4,8),new THREE.MeshStandardMaterial({color:0xd84b45,roughness:.8}));body.position.y=1.05;group.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),new THREE.MeshStandardMaterial({color:0xffc9a8,roughness:.8}));head.position.y=1.78;group.add(head);
+ const marker=new THREE.Mesh(new THREE.ConeGeometry(.22,.38,8),new THREE.MeshStandardMaterial({color:0xffe07a,emissive:0x5a2c00}));marker.position.set(0,2.25,0);group.add(marker);
+ tagEnemyGroup=group;scene.add(group);
+ const dirs=[];for(let i=0;i<24;i++){const a=i*Math.PI/12;dirs.push({x:Math.cos(a),z:Math.sin(a)});}
+ let best=null;
+ for(const d of dirs){const x=player.x+d.x*22,z=player.z+d.z*22,y=groundAt(x,z,playerY+35);if(y===null||blocked(x,z,y+0.1))continue;const score=Math.abs(y-groundHeight)+Math.random()*.15;if(!best||score<best.score)best={x,z,y,score};}
+ const p=best||{x:player.x+18,z:player.z+12,y:groundHeight};
+ tagEnemy={x:p.x,z:p.z,y:p.y,radius:.48,speed:4.8};group.position.set(p.x,p.y,p.z);group.visible=false;
+}
+function tagStart(){
+ if(!loaded)return;
+ tagState='playing';tagTime=90;tagElapsed=0;flying=false;verticalSpeed=0;onGround=true;
+ if(tagEnemyGroup){tagEnemyGroup.visible=true;}
+ $('townFly').textContent='飛行：OFF';$('townTagStart').textContent='リスタート';
+ $('townTagStatus').textContent='逃走中';$('townTagMessage').hidden=true;
+ const dirs=[];for(let i=0;i<24;i++){const a=i*Math.PI/12;dirs.push({x:Math.cos(a),z:Math.sin(a)});}
+ let p=null;for(const d of dirs){const x=player.x+d.x*22,z=player.z+d.z*22,y=groundAt(x,z,playerY+35);if(y!==null&&!blocked(x,z,y+0.1)){p={x,z,y};break;}}
+ if(p){tagEnemy.x=p.x;tagEnemy.z=p.z;tagEnemy.y=p.y;tagEnemyGroup.position.set(p.x,p.y,p.z);}
+ $('townTagTime').textContent='90';$('townHelp').textContent='鬼から逃げろ！ WASD移動・SPACEジャンプ・SHIFTダッシュ';
+}
+function endTag(caught){
+ if(tagState!=='playing')return;
+ tagState=caught?'caught':'won';tagEnemyGroup.visible=false;
+ $('townTagStatus').textContent=caught?'捕まった':'逃げ切り！';
+ $('townTagMessage').textContent=caught?'つかまった！ もう一度挑戦しよう':'逃げ切り成功！';$('townTagMessage').hidden=false;
+ $('townTagStart').textContent='もう一度遊ぶ';
+ $('townHelp').textContent='鬼ごっこ終了　もう一度遊ぶボタンで再挑戦';
+}
+function moveEnemy(dt){
+ if(tagState!=='playing'||!tagEnemy)return;
+ tagElapsed+=dt;tagTime=Math.max(0,90-tagElapsed);$('townTagTime').textContent=tagClock();
+ const dx=player.x-tagEnemy.x,dz=player.z-tagEnemy.z,dist=Math.hypot(dx,dz);
+ if(dist<1.38&&Math.abs(playerY-tagEnemy.y)<2.15){endTag(true);return;}
+ if(tagTime<=0){endTag(false);return;}
+ // Try several steering directions; choose the clearest route toward the player.
+ const base=Math.atan2(dz,dx);let best=null;
+ for(const offset of [0,.32,-.32,.68,-.68,1.15,-1.15,Math.PI]){
+  const a=base+offset,nx=tagEnemy.x+Math.cos(a)*tagEnemy.speed*dt,nz=tagEnemy.z+Math.sin(a)*tagEnemy.speed*dt;
+  if(blocked(nx,nz,tagEnemy.y+.05))continue;
+  const score=Math.hypot(player.x-nx,player.z-nz)+Math.abs(offset)*1.8;
+  if(!best||score<best.score)best={x:nx,z:nz,score};
+ }
+ if(best){tagEnemy.x=best.x;tagEnemy.z=best.z;}
+ tagEnemyCheck-=dt;
+ if(tagEnemyCheck<=0){tagEnemyCheck=.22;const floor=groundAt(tagEnemy.x,tagEnemy.z,tagEnemy.y+5);if(floor!==null)tagEnemy.y=floor;}
+ tagEnemyGroup.position.set(tagEnemy.x,tagEnemy.y,tagEnemy.z);
+ tagEnemyGroup.rotation.y=-base+Math.PI/2;
+}
 function resize(){if(!renderer||!camera)return;const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 window.addEventListener('resize',resize);
 function setFlying(value){
@@ -153,7 +205,7 @@ const canvas=$('townCanvas');
 canvas.addEventListener('click',()=>{if(loaded&&!screen.hidden&&document.pointerLockElement!==canvas)canvas.requestPointerLock?.();});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas)return;});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==canvas)return;yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0018,-1.35,1.35);});
-document.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!screen.hidden){setFlying(!flying);return;}keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
+document.addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!screen.hidden){if(tagState!=='playing')setFlying(!flying);return;}keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();});
 document.addEventListener('keyup',e=>{keys[e.code]=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k of Object.keys(keys))keys[k]=false;});
 document.querySelectorAll('[data-town-move]').forEach(btn=>{
@@ -162,7 +214,7 @@ document.querySelectorAll('[data-town-move]').forEach(btn=>{
  btn.addEventListener('pointerdown',down);btn.addEventListener('pointerup',up);btn.addEventListener('pointercancel',up);btn.addEventListener('pointerleave',up);
 });
 $('townJump')?.addEventListener('pointerdown',e=>{e.preventDefault();touch.jump=true;setTimeout(()=>touch.jump=false,130);});
-$('townFly')?.addEventListener('click',()=>setFlying(!flying));
+$('townFly')?.addEventListener('click',()=>{if(tagState!=='playing')setFlying(!flying);});\n$('townTagStart')?.addEventListener('click',tagStart);
 $('townDown')?.addEventListener('pointerdown',e=>{e.preventDefault();touch.down=true;});
 $('townDown')?.addEventListener('pointerup',()=>touch.down=false);
 $('townDown')?.addEventListener('pointercancel',()=>touch.down=false);
