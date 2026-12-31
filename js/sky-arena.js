@@ -13,7 +13,7 @@ let hp = 100, spawnSettle = 0;
 let playerSpawn = {x:0,z:0};
 let cpus = [], playerAttackTime = 0, playerAttackCooldown = 0, hitFeedbackTime = 0, blocking = false;
 const thrownBombs=[], combatEffects=[];
-const arenaBgm = new Audio('../sky-arena-bgm.mp3');
+const arenaBgm = new Audio(new URL('../sky-arena-bgm.mp3',import.meta.url).href);
 arenaBgm.loop = true;
 arenaBgm.volume = 0.38;
 function playArenaBgm(){ arenaBgm.play().catch(()=>{ $('arenaStatus').textContent='BGMを再生できません。もう一度画面をクリックしてください'; }); }
