@@ -509,3 +509,9 @@
 #townGameScreen:fullscreen .town-topbar,#townGameScreen:fullscreen .town-bottom{width:100%;flex:none}
 #townGameScreen:fullscreen .town-viewport{width:100%;max-width:none;min-height:0;height:auto;flex:1}
 .town-game-card .town-art{height:180px}
+
+.town-flight-controls{display:flex;align-items:center;gap:6px;pointer-events:auto}
+.town-flight-controls button{min-width:54px;height:46px;padding:0 10px;border:1px solid #e4fff077;border-radius:12px;background:#102522d9;color:#fff;font:700 9px "DM Sans",sans-serif;touch-action:none}
+#townFly{background:#285c50e8;border-color:#a6e9ce99}
+#townFly:active,.town-flight-controls button:active{filter:brightness(1.3);transform:scale(.96)}
+@media(max-width:760px){.town-flight-controls{display:grid;justify-items:center;gap:5px}.town-flight-controls button{height:42px;min-width:57px}.town-mobile{align-items:flex-end}}
