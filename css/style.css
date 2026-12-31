@@ -483,3 +483,29 @@
 .arena-crosshair{transition:color .08s,text-shadow .08s}
 .arena-hit-feedback.show~.arena-crosshair{color:#ffe28a;text-shadow:0 0 14px #ff9b3d}
 @media(max-width:760px){.arena-hit-feedback{top:calc(50% + 22px);font-size:11px}}
+
+/* SCHOOL EXPLORATION */
+.town-game-screen{min-height:calc(100svh - 54px);padding:14px 5% 24px;background:radial-gradient(ellipse at 50% 0%,#344a54,#0b151b 75%);color:#f0f7f4}
+.town-topbar{max-width:1300px;margin:0 auto 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.town-topbar>div{display:grid;gap:3px;text-align:center}.town-topbar small{font:8px "DM Sans",sans-serif;letter-spacing:.2em;color:#a5c4b7}.town-topbar b{font:700 16px "DM Sans",sans-serif;letter-spacing:.14em}
+.town-back,.town-fullscreen{border:1px solid #c3e8d455;background:#d5f4e90d;color:#effff8;border-radius:30px;padding:10px 14px;font-size:10px;cursor:pointer}
+.town-viewport{position:relative;max-width:1300px;height:min(76svh,820px);min-height:430px;margin:auto;overflow:hidden;border:1px solid #a7d8c34d;border-radius:10px;background:#a9c4d1;box-shadow:0 25px 90px #020b0a99}
+#townCanvas{display:block;width:100%;height:100%;outline:none;cursor:crosshair}
+.town-loading{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:12px;background:linear-gradient(180deg,#182d32,#607d78);color:white;pointer-events:none;transition:opacity .6s}
+.town-loading.done{opacity:0}.town-loading span{width:44px;height:44px;border:2px solid #d6f2e766;border-top-color:#fff;border-radius:50%;animation:arenaSpin 1s linear infinite}
+.town-loading b{font:500 14px "Shippori Mincho",serif;letter-spacing:.12em}.town-loading small{font-size:9px;color:#d8eee5}
+.town-hud{position:absolute;top:15px;left:15px;display:grid;gap:5px;padding:10px 13px;border:1px solid #e3fff033;border-radius:8px;background:#102522d9;color:#effff8;backdrop-filter:blur(8px);pointer-events:none}
+.town-hud b{font:700 8px "DM Sans",sans-serif;letter-spacing:.16em}.town-hud span{font:9px "DM Sans",sans-serif;color:#b5d5c8}
+.town-help{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 13px;border-radius:20px;background:#102522c9;color:#effff8;font-size:9px;white-space:nowrap;pointer-events:none}
+.town-bottom{max-width:1300px;margin:12px auto 0;display:flex;justify-content:space-between;color:#9bb4a9;font-size:9px}
+.town-art{background:linear-gradient(155deg,#9bb9b0,#355c5a 52%,#142c37);display:grid;place-items:center;position:relative;overflow:hidden}
+.town-art-buildings{font-size:58px;letter-spacing:-.2em;color:#e1eee3;text-shadow:0 8px 25px #071a1a;z-index:1}
+.town-art-road{position:absolute;bottom:-10%;width:42%;height:70%;background:#25383b;transform:perspective(90px) rotateX(12deg);border-inline:3px solid #b6c9b2}
+.town-art-label{position:absolute;top:18%;font:700 8px "DM Sans",sans-serif;letter-spacing:.3em;color:#e4f3eb}
+@media(max-width:760px){.town-game-screen{padding:10px 3% 16px}.town-viewport{height:calc(100svh - 190px);min-height:400px}.town-topbar b{font-size:12px}.town-back,.town-fullscreen{padding:9px 10px;font-size:9px}.town-bottom{font-size:8px}.town-bottom span:last-child{display:none}.town-help{bottom:112px;font-size:8px;max-width:90%;text-align:center;white-space:normal}.town-mobile{display:flex}}
+.town-mobile{display:none;position:absolute;left:15px;right:15px;bottom:18px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+.town-pad,.town-mobile>button{pointer-events:auto}.town-pad{display:grid;justify-items:center;gap:5px}.town-pad>div{display:flex;gap:5px}.town-pad button,.town-mobile>button{width:43px;height:43px;border:1px solid #e4fff066;border-radius:12px;background:#102522bb;color:#fff;font-size:14px;touch-action:none}.town-mobile>button{width:62px;height:62px;border-radius:50%;font:700 9px "DM Sans",sans-serif}
+#townGameScreen:fullscreen{width:100%;height:100svh;min-height:100svh;padding:10px 2%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+#townGameScreen:fullscreen .town-topbar,#townGameScreen:fullscreen .town-bottom{width:100%;flex:none}
+#townGameScreen:fullscreen .town-viewport{width:100%;max-width:none;min-height:0;height:auto;flex:1}
+.town-game-card .town-art{height:180px}
